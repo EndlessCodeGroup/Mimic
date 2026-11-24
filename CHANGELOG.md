@@ -26,6 +26,11 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 - Added `Classes.getClassInSlot(player, slotId)` returning the player's class in one slot.
   Unlike `getClasses(player)`, it asks only the plugin of the slot.
 
+### Plugin changes
+
+- Added [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) expansion `mimic` with placeholders for levels, classes and resources ([#109](https://github.com/EndlessCodeGroup/Mimic/issues/109)).
+  See [Placeholders](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit/README.md#placeholders) for the list.
+
 ## [v0.11.0] (2026-11-24)
 
 ### Items API

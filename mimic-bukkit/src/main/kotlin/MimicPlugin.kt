@@ -87,6 +87,8 @@ public class MimicPlugin : JavaPlugin() {
         val servicesRegistrationListener = ServicesRegistrationListener(servicesManager, mimic)
         pluginManager.registerEvents(servicesRegistrationListener, this)
         servicesRegistrationListener.forwardRegisteredServices()
+
+        if (pluginManager.isPluginEnabled("PlaceholderAPI")) MimicPlaceholderExpansion(mimic, this).register()
     }
 
     @OptIn(ExperimentalMimicApi::class)

@@ -29,6 +29,7 @@ score = "5.25.3.9"
 ecoitems = "2026.46"
 eco = "2026.46"
 libreforge = "2026.46"
+placeholderapi = "2.12.3"
 
 junit = "6.1.3"
 kotest = "6.2.6"
@@ -73,6 +74,7 @@ rpgplugins-ecoitems = { module = "com.willfp:EcoItems", version.ref = "ecoitems"
 rpgplugins-eco = { module = "com.willfp:eco", version.ref = "eco" }
 rpgplugins-libreforge = { module = "com.willfp:libreforge", version.ref = "libreforge" }
 rpgplugins-libreforge-loader = { module = "com.willfp:libreforge-loader", version.ref = "libreforge" }
+rpgplugins-placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
 
 # Test dependencies
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -117,4 +119,5 @@ rpgplugins = [
     "rpgplugins-ecoitems",
     "rpgplugins-eco",
     "rpgplugins-libreforge-loader",
+    "rpgplugins-placeholderapi",
 ]

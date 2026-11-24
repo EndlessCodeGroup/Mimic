@@ -40,6 +40,7 @@ bukkit {
             "ExecutableItems",
             "EcoItems",
         )
+        softDepend = listOf("PlaceholderAPI")
     }
 
     server {
@@ -101,6 +102,11 @@ repositories {
     maven(url = "https://repo.auxilor.io/repository/maven-public/") {
         content {
             includeGroup("com.willfp")
+        }
+    }
+    maven(url = "https://repo.extendedclip.com/releases/") {
+        content {
+            includeGroup("me.clip")
         }
     }
     aikar()
@@ -220,6 +226,7 @@ modrinth {
     dependencies {
         optional.project("auraskills")
         optional.project("craftengine")
+        optional.project("placeholderapi")
         optional.project("valhallammo")
     }
     syncBodyFrom = projectDescription
@@ -239,6 +246,7 @@ hangarPublish {
                 dependencies {
                     hangar("AuraSkills") { required = false }
                     hangar("Fabled") { required = false }
+                    hangar("PlaceholderAPI") { required = false }
                     hangar("ValhallaMMO") { required = false }
                     url("CraftEngine", "https://modrinth.com/plugin/craftengine") { required = false }
                 }

@@ -35,6 +35,32 @@ You can configure in `config.yml` what APIs implementations should be used, or u
 
 Commands without arguments show info and list available subcommands: click a subcommand to use it, hover to see usage.
 
+#### Placeholders
+
+If [PlaceholderAPI] is installed, Mimic registers the `mimic` expansion.
+
+| Placeholder                       | For the primary one            | Value                                                    |
+|-----------------------------------|--------------------------------|----------------------------------------------------------|
+| `%mimic_level_<track>%`           | `%mimic_primary_level%`        | Level on the track                                       |
+| `%mimic_exp_<track>%`             | `%mimic_primary_exp%`          | Experience within the current level                      |
+| `%mimic_exp_to_next_<track>%`     | `%mimic_primary_exp_to_next%`  | Experience required for the whole step to the next level |
+| `%mimic_max_level_<track>%`       | `%mimic_primary_max_level%`    | Max level of the track                                   |
+| `%mimic_class_<slot>%`            | `%mimic_primary_class%`        | Class in the slot, display name as plain text            |
+| `%mimic_class_id_<slot>%`         | `%mimic_primary_class_id%`     | ID of the class in the slot                              |
+| `%mimic_resource_<resource>%`     | `%mimic_primary_resource%`     | Current amount of the resource                           |
+| `%mimic_max_resource_<resource>%` | `%mimic_primary_max_resource%` | Max amount of the resource                               |
+
+`<track>` is a track ID, for example `%mimic_level_mcmmo:woodcutting%`.
+`<slot>` is a slot ID, for example `%mimic_class_fabled:race%`.
+`<resource>` is a resource ID, for example `%mimic_resource_mmocore:mana%`.
+Letter case of the ID doesn't matter, and the namespace may be omitted if only one plugin has this name: `%mimic_level_woodcutting%`.
+The `primary_` placeholders take no ID, they give the value of the player's primary track, class or resource.
+
+- A placeholder left unreplaced is unknown or ambiguous: check its name and the track, slot or resource ID.
+- An empty value means there is no value for the player: they are offline, their data isn't loaded,
+  the track doesn't have this value, the slot is empty, they don't have the resource,
+  or they have no primary track, class or resource.
+
 ## Supported Implementations
 
 You can find code of all built-in implementations [here](src/main/kotlin/impl).
@@ -129,6 +155,7 @@ Variants of a directional block and their items have the ID of their parent bloc
 [jobs reborn]: https://www.spigotmc.org/resources/4216/
 [fabled]: https://www.spigotmc.org/resources/91913/
 [valhallammo]: https://modrinth.com/plugin/valhallammo
+[placeholderapi]: https://modrinth.com/plugin/placeholderapi
 
 [mimic-bukkit-api]: ../mimic-bukkit-api
 
