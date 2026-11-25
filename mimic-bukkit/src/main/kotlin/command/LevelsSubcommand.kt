@@ -6,6 +6,7 @@ package ru.endlesscode.mimic.command
 import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.arguments.DoubleArgumentType
 import com.mojang.brigadier.arguments.IntegerArgumentType
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
@@ -30,6 +31,7 @@ import ru.endlesscode.mimic.level.Levels
  * /mimic levels set [track] [level] (player)
  * /mimic levels give [track] [exp] (player)
  * /mimic levels take [track] [exp] (player)
+ * /mimic levels lookup [track]
  * ```
  */
 internal fun CommandBuilder.levelsSubcommand(mimic: Mimic) = literal("levels") {
@@ -58,6 +60,9 @@ internal fun CommandBuilder.levelsSubcommand(mimic: Mimic) = literal("levels") {
     changeSubcommand("take", levels, EXP, DoubleArgumentType.doubleArg(0.0)) { player, trackId, context ->
         levels.takeExp(player, trackId, context.getArgument<Double>(EXP))
     }
+
+    // Look up a track ID by a value from a config
+    lookupLiteral("lookup", TRACK, levels::lookupTrack) { suggestsTrackIds(levels) }
 }
 
 /** Change on a track of the player. Returns `false` if the change isn't supported. */
@@ -71,8 +76,8 @@ private fun <T : Any> CommandBuilder.changeSubcommand(
     amountType: ArgumentType<T>,
     change: LevelChange,
 ) = literal(name) {
-    argument(TRACK, KeyArgumentType("track", "minecraft:level")) {
-        suggestsIds({ context -> trackHints(levels, context.source.sender) }) { levels.trackIds() }
+    idArgument(TRACK) {
+        suggestsTrackIds(levels)
         argument(amountName, amountType) {
             executesPlayer(changeCommandExecutor(levels, change))
             argument(TARGET, ArgumentTypes.player()) {
@@ -80,6 +85,10 @@ private fun <T : Any> CommandBuilder.changeSubcommand(
             }
         }
     }
+}
+
+private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsTrackIds(levels: Levels) {
+    suggestsIds({ context -> trackHints(levels, context.source.sender) }) { levels.trackIds() }
 }
 
 private fun Levels.trackIds(): List<String> = getAllTracks().map { it.key().asString() }
@@ -122,6 +131,7 @@ private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = { 
             suggestedCommand("set", "/mimic levels set [track] [level] (player)", "Set level, resetting exp within the level"),
             suggestedCommand("give", "/mimic levels give [track] [exp] (player)", "Give exp points"),
             suggestedCommand("take", "/mimic levels take [track] [exp] (player)", "Take exp points, lowering level if needed"),
+            suggestedCommand("lookup", "/mimic levels lookup [track]", "Look up a track ID by a value from a config"),
             suggestedCommand("info", "/mimic levels info (player)", "Show player's tracks"),
         )
     }
@@ -130,7 +140,7 @@ private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = { 
 
 private fun changeCommandExecutor(levels: Levels, change: LevelChange): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val trackId = context.getArgument<Key>(TRACK)
+    val trackId = context.requireId(TRACK, levels::lookupTrack)
     if (levels.getProgress(target, trackId) == null) {
         throw commandError("${target.name} doesn't have track '${trackId.asString()}', or their data isn't loaded.")
     }

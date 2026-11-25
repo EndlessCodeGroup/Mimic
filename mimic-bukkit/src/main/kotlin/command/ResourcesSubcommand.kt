@@ -4,6 +4,7 @@
 package ru.endlesscode.mimic.command
 
 import com.mojang.brigadier.arguments.DoubleArgumentType
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
@@ -27,6 +28,7 @@ import ru.endlesscode.mimic.resources.Resources
  * /mimic resources take [resource] [amount] (player)
  * /mimic resources give [resource] [amount] (player)
  * /mimic resources set [resource] [amount]|max (player)
+ * /mimic resources lookup [resource]
  * ```
  */
 internal fun CommandBuilder.resourcesSubcommand(mimic: Mimic) = literal("resources") {
@@ -54,6 +56,9 @@ internal fun CommandBuilder.resourcesSubcommand(mimic: Mimic) = literal("resourc
 
     // Set the amount, between 0 and the maximum
     changeSubcommand("set", resources, allowMax = true, change = resources::set)
+
+    // Look up a resource ID by a value from a config
+    lookupLiteral("lookup", RESOURCE, resources::lookupResource) { suggestsResourceIds(resources) }
 }
 
 /** Change of a resource of the player. Returns `false` if the resource wasn't changed. */
@@ -69,8 +74,8 @@ private fun CommandBuilder.changeSubcommand(
     allowMax: Boolean = false,
     change: ResourceChange,
 ) = literal(name) {
-    argument(RESOURCE, KeyArgumentType("resource", "minecraft:food")) {
-        suggestsIds({ context -> resourceHints(resources, context.source.sender) }) { resources.resourceIds() }
+    idArgument(RESOURCE) {
+        suggestsResourceIds(resources)
         argument(AMOUNT, DoubleArgumentType.doubleArg(0.0)) {
             executesChange(resources, change) { context, _ -> context.getArgument<Double>(AMOUNT) }
         }
@@ -87,6 +92,10 @@ private fun CommandBuilder.executesChange(resources: Resources, change: Resource
     argument(TARGET, ArgumentTypes.player()) {
         executesAny(changeCommandExecutor(resources, change, amount))
     }
+}
+
+private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsResourceIds(resources: Resources) {
+    suggestsIds({ context -> resourceHints(resources, context.source.sender) }) { resources.resourceIds() }
 }
 
 private fun Resources.resourceIds(): List<String> = getAllResources().map { it.key().asString() }
@@ -127,6 +136,7 @@ private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = { 
             suggestedCommand("take", "/mimic resources take [resource] [amount] (player)", "Take the amount, or nothing if the player has less"),
             suggestedCommand("give", "/mimic resources give [resource] [amount] (player)", "Give the amount, up to the maximum"),
             suggestedCommand("set", "/mimic resources set [resource] [amount]|max (player)", "Set the amount, between 0 and the maximum"),
+            suggestedCommand("lookup", "/mimic resources lookup [resource]", "Look up a resource ID by a value from a config"),
             suggestedCommand("info", "/mimic resources info (player)", "Show player's resources"),
         )
     }
@@ -139,7 +149,7 @@ private fun changeCommandExecutor(
     amount: AmountSource,
 ): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val resourceId = context.getArgument<Key>(RESOURCE)
+    val resourceId = context.requireId(RESOURCE, resources::lookupResource)
     val state = resources.getState(target, resourceId)
         ?: throw commandError("${target.name} doesn't have resource '${resourceId.asString()}', or their data isn't loaded.")
     if (!change(target, resourceId, amount(context, state))) {

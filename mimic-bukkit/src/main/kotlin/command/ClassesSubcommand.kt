@@ -3,10 +3,10 @@
 
 package ru.endlesscode.mimic.command
 
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
-import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
@@ -24,6 +24,8 @@ import ru.endlesscode.mimic.internal.text
  * /mimic classes (info) (player)
  * /mimic classes check [class] (player)
  * /mimic classes set [class] (player) (slot)
+ * /mimic classes lookup class [class]
+ * /mimic classes lookup slot [slot]
  * ```
  */
 internal fun CommandBuilder.classesSubcommand(mimic: Mimic) = literal("classes") {
@@ -55,29 +57,45 @@ internal fun CommandBuilder.classesSubcommand(mimic: Mimic) = literal("classes")
             executesPlayer(setCommandExecutor(classes))
             argument(TARGET, ArgumentTypes.player()) {
                 executesAny(setCommandExecutor(classes))
-                argument(SLOT, KeyArgumentType("slot", "fabled:race")) {
-                    suggestsIds({ context -> namespaceHints(classes.slotIdsFor(context)) { "Slots from $it" } }) { context ->
-                        classes.slotIdsFor(context)
-                    }
+                idArgument(SLOT) {
+                    suggestsSlotIds { context -> classes.slotIdsFor(context) }
                     executesAny(setCommandExecutor(classes))
                 }
             }
         }
     }
+
+    // Look up a class or slot ID by a value from a config
+    literal("lookup") {
+        lookupLiteral(CLASS, CLASS, classes::lookupClass) { suggestsClassIds(classes) }
+        lookupLiteral(SLOT, SLOT, classes::lookupSlot) { suggestsSlotIds { classes.slotIds() } }
+    }
 }
 
 private fun CommandBuilder.classArgument(classes: Classes, configure: CommandBuilder.() -> Unit) =
-    argument(CLASS, KeyArgumentType("class", "fabled:warrior")) {
-        suggestsIds({ _ -> namespaceHints(classes.classIds()) { "Classes from $it" } }) { classes.classIds() }
+    idArgument(CLASS) {
+        suggestsClassIds(classes)
         configure()
     }
 
+private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsClassIds(classes: Classes) {
+    suggestsIds({ _ -> namespaceHints(classes.classIds()) { "Classes from $it" } }) { classes.classIds() }
+}
+
+private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsSlotIds(
+    provideIds: (CommandContext<CommandSourceStack>) -> List<String>,
+) {
+    suggestsIds({ context -> namespaceHints(provideIds(context)) { "Slots from $it" } }, provideIds)
+}
+
 private fun Classes.classIds(): List<String> = getAllClasses().map { it.key().asString() }
+
+private fun Classes.slotIds(): List<String> = getAllSlots().map { it.key().asString() }
 
 /** Slots of the plugin owning the class being set: a class can be set only in a slot of the same plugin. */
 private fun Classes.slotIdsFor(context: CommandContext<CommandSourceStack>): List<String> {
-    val namespace = context.getArgument<Key>(CLASS).namespace()
-    return getAllSlots().map { it.key() }.filter { it.namespace() == namespace }.map { it.asString() }
+    val namespace = findClassId(context.getArgument<String>(CLASS))?.namespace() ?: return emptyList()
+    return slotIds().filter { it.startsWith("$namespace:") }
 }
 
 private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = info@{ sender, context ->
@@ -120,6 +138,8 @@ private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = in
         appendCommands(
             suggestedCommand("check", "/mimic classes check [class] (player)", "Check that player has the class or any of its subclasses"),
             suggestedCommand("set", "/mimic classes set [class] (player) (slot)", "Set the class, in the given slot or in the slot chosen by the plugin"),
+            suggestedCommand("lookup class", "/mimic classes lookup class [class]", "Look up a class ID by a value from a config"),
+            suggestedCommand("lookup slot", "/mimic classes lookup slot [slot]", "Look up a slot ID by a value from a config"),
             suggestedCommand("info", "/mimic classes info (player)", "Show player's classes"),
         )
     }
@@ -136,7 +156,7 @@ private fun TextComponent.Builder.appendClass(playerClass: CharacterClass) {
 
 private fun checkCommandExecutor(classes: Classes): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val classId = context.getArgument<Key>(CLASS)
+    val classId = classes.requireClassId(context.getArgument<String>(CLASS))
     val hasClass = classes.hasClass(target, classId)
 
     sender.sendMessage(successText {
@@ -150,8 +170,8 @@ private fun checkCommandExecutor(classes: Classes): CommandAction<CommandSender>
 
 private fun setCommandExecutor(classes: Classes): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val classId = context.getArgument<Key>(CLASS)
-    val slotId = context.getArgumentOrNull<Key>(SLOT)
+    val classId = classes.requireClassId(context.getArgument<String>(CLASS))
+    val slotId = context.getArgumentOrNull<String>(SLOT)?.let { classes.requireSlotId(it, classId) }
 
     val isRequested = if (slotId == null) {
         classes.setClass(target, classId)
@@ -159,9 +179,11 @@ private fun setCommandExecutor(classes: Classes): CommandAction<CommandSender> =
         classes.setClass(target, classId, slotId)
     }
     if (!isRequested) {
+        // A class that isn't listed may be unknown, because lookup can't check it
+        val unknownReason = if (classes.hasListedClasses(classId.namespace())) "" else "the class or the slot is unknown, "
         throw commandError(
             "Can't set class '${classId.asString()}' for ${target.name}: the plugin doesn't support it, " +
-                "the class or the slot is unknown, or the player's data isn't loaded."
+                "${unknownReason}or the player's data isn't loaded."
         )
     }
 

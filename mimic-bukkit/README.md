@@ -30,10 +30,17 @@ You can configure in `config.yml` what APIs implementations should be used, or u
 | `/mimic classes`   | Manage player's classes              |
 | `/mimic resources` | Manage player's mana and similar     |
 | `/mimic inventory` | Player's inventory info              |
-| `/mimic items`     | Give, find and compare items         |
-| `/mimic blocks`    | Set, break, find and compare blocks  |
+| `/mimic items`     | Give, look up and compare items      |
+| `/mimic blocks`    | Set, break, compare, look up blocks  |
 
 Commands without arguments show info and list available subcommands: click a subcommand to use it, hover to see usage.
+
+Commands accept IDs written [like in configs](../mimic-bukkit-api/README.md#ids-from-configs):
+letter case doesn't matter, and the namespace may be omitted if only one plugin has this name.
+Classes of plugins that can't list their classes need the full ID.
+
+To check a value from a config, use `lookup`, which takes the value with spaces too, like `/mimic items lookup Diamond Sword`.
+It is available as `levels lookup`, `resources lookup`, `classes lookup class`, `classes lookup slot`, `items lookup` and `blocks lookup`.
 
 #### Placeholders
 

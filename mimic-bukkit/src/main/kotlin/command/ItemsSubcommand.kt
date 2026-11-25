@@ -5,6 +5,8 @@ package ru.endlesscode.mimic.command
 
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
+import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
@@ -22,7 +24,7 @@ import ru.endlesscode.mimic.items.Items
  * /mimic items (info)
  * /mimic items give [target] [item] (amount) (payload)
  * /mimic items compare [item]
- * /mimic items find [item]
+ * /mimic items lookup [item] (alias: find)
  * ```
  */
 internal fun CommandBuilder.itemsSubcommand(items: Items) = literal("items") {
@@ -53,7 +55,7 @@ internal fun CommandBuilder.itemsSubcommand(items: Items) = literal("items") {
     literal("compare") {
         itemArgument(items) {
             executesPlayer { sender, context ->
-                val itemId = context.getArgument<Key>(ITEM)
+                val itemId = context.requireId(ITEM, items::lookupItem)
                 val isSame = items.isItem(sender.requireItemInMainHand(), itemId)
                 sender.sendMessage(successText {
                     append("Item in hand ")
@@ -66,30 +68,22 @@ internal fun CommandBuilder.itemsSubcommand(items: Items) = literal("items") {
         }
     }
 
-    // Check that item with given ID exists
-    literal("find") {
-        itemArgument(items) {
-            executesAny { sender, context ->
-                val itemId = context.getArgument<Key>(ITEM)
-                val itemExists = items.hasItem(itemId)
-                sender.sendMessage(successText {
-                    append("Item ")
-                    appendId(itemId.asString())
-                    append(" ")
-                    appendVerdict(itemExists, "exists", "doesn't exist")
-                    append(".")
-                })
-            }
-        }
+    // Look up an item ID by a value from a config. `find` is the old name of the command
+    for (name in listOf("lookup", "find")) {
+        lookupLiteral(name, ITEM, items::lookupItem) { suggestsItemIds(items) }
     }
 }
 
 private fun CommandBuilder.itemArgument(
     items: Items,
     configure: CommandBuilder.() -> Unit,
-) = argument(ITEM, KeyArgumentType("item", "minecraft:diamond")) {
-    suggestsIds({ context -> itemHints(items, context.source.sender) }) { items.itemIds() }
+) = idArgument(ITEM) {
+    suggestsItemIds(items)
     configure()
+}
+
+private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsItemIds(items: Items) {
+    suggestsIds({ context -> itemHints(items, context.source.sender) }) { items.itemIds() }
 }
 
 private fun Items.itemIds(): List<String> = getAllItems().map { it.asString() }
@@ -124,7 +118,7 @@ private fun infoExecutor(items: Items): CommandAction<CommandSender> = { sender,
         appendCommands(
             suggestedCommand("give", "/mimic items give [target] [item] (amount) (payload)", "Give item to player"),
             suggestedCommand("compare", "/mimic items compare [item]", "Compare item in hand with the given item"),
-            suggestedCommand("find", "/mimic items find [item]", "Check that item with the given ID exists"),
+            suggestedCommand("lookup", "/mimic items lookup [item]", "Look up an item ID by a value from a config"),
         )
     }
     sender.sendMessage(message)
@@ -132,11 +126,10 @@ private fun infoExecutor(items: Items): CommandAction<CommandSender> = { sender,
 
 private fun giveExecutor(items: Items): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayer(TARGET)
-    val itemId = context.getArgument<Key>(ITEM)
+    val itemId = context.requireId(ITEM, items::lookupItem)
     val amount = context.getArgumentOrNull<Int>(AMOUNT) ?: 1
     val payload = context.getArgumentOrNull<String>(PAYLOAD)
 
-    if (!items.hasItem(itemId)) throw commandError("Unknown item '${itemId.asString()}'.")
     val itemStack = items.createItem(itemId, amount, target, payload) ?: run {
         val payloadHint = if (payload != null) " The payload '$payload' may be invalid, see the console." else ""
         throw commandError("Can't create item '${itemId.asString()}'.$payloadHint")

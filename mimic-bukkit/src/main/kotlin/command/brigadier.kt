@@ -6,6 +6,7 @@
 package ru.endlesscode.mimic.command
 
 import com.mojang.brigadier.Command
+import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.LiteralMessage
 import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.arguments.ArgumentType
@@ -14,7 +15,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.exceptions.CommandSyntaxException
-import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import io.papermc.paper.command.brigadier.CommandSourceStack
@@ -48,6 +48,12 @@ internal fun <T : Any> CommandBuilder.argument(
 ) {
     then(Commands.argument(name, type).apply(configure))
 }
+
+/** Adds an argument of [IdArgumentType], using its [name] in the error message. */
+internal fun CommandBuilder.idArgument(
+    name: String,
+    configure: RequiredArgumentBuilder<CommandSourceStack, String>.() -> Unit,
+) = argument(name, IdArgumentType(name), configure)
 
 internal fun CommandBuilder.executesAny(action: CommandAction<CommandSender>) {
     executes { context ->
@@ -234,28 +240,21 @@ internal fun commandError(message: String): CommandSyntaxException =
     SimpleCommandExceptionType(LiteralMessage(message)).create()
 
 /**
- * ID with namespace like `minecraft:level`, shown to the client as a key.
- * Unlike [ArgumentTypes.key], requires the namespace instead of adding `minecraft`.
- * The [valueName] and the [example] are used in the error message: `track` and `minecraft:level`.
+ * ID typed by the user, like `minecraft:level` or just `level`, read up to the next space and shown to the client as a key.
+ * It is returned as typed, because it is looked up when the command is executed: the result depends on
+ * the API of the argument and on the current state of the server, see [requireId].
+ * The [valueName] is used in the error message, like `track`.
  */
-internal class KeyArgumentType(valueName: String, example: String) : CustomArgumentType<Key, Key> {
+internal class IdArgumentType(valueName: String) : CustomArgumentType<String, Key> {
 
-    private val invalidId = DynamicCommandExceptionType { id ->
-        LiteralMessage("Invalid $valueName ID '$id'. Expected ID with namespace, for example $example.")
-    }
+    private val missingId = SimpleCommandExceptionType(LiteralMessage("Expected $valueName ID."))
 
-    override fun parse(reader: StringReader): Key {
+    override fun parse(reader: StringReader): String {
         val start = reader.cursor
-        while (reader.canRead() && reader.peek().isAllowedInKey()) reader.skip()
-        val id = reader.string.substring(start, reader.cursor)
-        if (':' !in id || !Key.parseable(id)) {
-            reader.cursor = start
-            throw invalidId.createWithContext(reader, id)
-        }
-        return Key.key(id)
+        while (reader.canRead() && reader.peek() != CommandDispatcher.ARGUMENT_SEPARATOR_CHAR) reader.skip()
+        if (reader.cursor == start) throw missingId.createWithContext(reader)
+        return reader.string.substring(start, reader.cursor)
     }
 
     override fun getNativeType(): ArgumentType<Key> = ArgumentTypes.key()
-
-    private fun Char.isAllowedInKey() = this in 'a'..'z' || this in '0'..'9' || this in "_-.:/"
 }

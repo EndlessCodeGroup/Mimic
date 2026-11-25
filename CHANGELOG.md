@@ -30,6 +30,10 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 
 - Added [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) expansion `mimic` with placeholders for levels, classes and resources ([#109](https://github.com/EndlessCodeGroup/Mimic/issues/109)).
   See [Placeholders](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit/README.md#placeholders) for the list.
+- `/mimic` commands accept IDs the same way as lookups, and tell why an ID isn't found.
+  So `classes check`, `items compare` and `blocks compare` now fail on an unknown ID.
+- New `lookup` commands to check config values: `/mimic levels|resources|items|blocks lookup` and `/mimic classes lookup class|slot`.
+  `/mimic items find` and `/mimic blocks find` are now their aliases, so they show the lookup status.
 
 ## [v0.11.0] (2026-11-24)
 

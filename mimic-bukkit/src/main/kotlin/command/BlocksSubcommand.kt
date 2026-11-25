@@ -5,6 +5,8 @@ package ru.endlesscode.mimic.command
 
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
+import com.mojang.brigadier.builder.RequiredArgumentBuilder
+import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
@@ -27,7 +29,7 @@ import ru.endlesscode.mimic.internal.text
  * /mimic blocks set [location] [block] (state)
  * /mimic blocks break (location)
  * /mimic blocks compare (block)
- * /mimic blocks find [block]
+ * /mimic blocks lookup [block] (alias: find)
  * ```
  */
 @Suppress("UnstableApiUsage")
@@ -88,35 +90,27 @@ internal fun CommandBuilder.blocksSubcommand(blocks: Blocks) = literal("blocks")
         }
         blockArgument(blocks) {
             executesPlayer { sender, context ->
-                compareTargetedBlock(blocks, sender, context.getArgument<Key>(BLOCK))
+                compareTargetedBlock(blocks, sender, context.requireId(BLOCK, blocks::lookupBlock))
             }
         }
     }
 
-    // Check that block with given ID exists
-    literal("find") {
-        blockArgument(blocks) {
-            executesAny { sender, context ->
-                val blockId = context.getArgument<Key>(BLOCK)
-                val blockExists = blocks.hasBlock(blockId)
-                sender.sendMessage(successText {
-                    append("Block ")
-                    appendId(blockId.asString())
-                    append(" ")
-                    appendVerdict(blockExists, "exists", "doesn't exist")
-                    append(".")
-                })
-            }
-        }
+    // Look up a block ID by a value from a config. `find` is the old name of the command
+    for (name in listOf("lookup", "find")) {
+        lookupLiteral(name, BLOCK, blocks::lookupBlock) { suggestsBlockIds(blocks) }
     }
 }
 
 private fun CommandBuilder.blockArgument(
     blocks: Blocks,
     configure: CommandBuilder.() -> Unit,
-) = argument(BLOCK, KeyArgumentType("block", "minecraft:stone")) {
-    suggestsIds({ context -> blockHints(blocks, context.source.sender) }) { blocks.blockIds() }
+) = idArgument(BLOCK) {
+    suggestsBlockIds(blocks)
     configure()
+}
+
+private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsBlockIds(blocks: Blocks) {
+    suggestsIds({ context -> blockHints(blocks, context.source.sender) }) { blocks.blockIds() }
 }
 
 private fun Blocks.blockIds(): List<String> = getAllBlocks().map { it.asString() }
@@ -153,7 +147,7 @@ private fun infoExecutor(blocks: Blocks): CommandAction<CommandSender> = { sende
             suggestedCommand("set", "/mimic blocks set [location] [block] (state)", "Set block at the given location, replacing the existing one"),
             suggestedCommand("break", "/mimic blocks break (location)", "Break block at the given location, or the targeted block, with the item in hand"),
             suggestedCommand("compare", "/mimic blocks compare (block)", "Compare targeted block with the given block, or with the block placed by item in hand"),
-            suggestedCommand("find", "/mimic blocks find [block]", "Check that block with the given ID exists"),
+            suggestedCommand("lookup", "/mimic blocks lookup [block]", "Look up a block ID by a value from a config"),
         )
     }
     sender.sendMessage(message)
@@ -161,10 +155,9 @@ private fun infoExecutor(blocks: Blocks): CommandAction<CommandSender> = { sende
 
 private fun giveExecutor(blocks: Blocks): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayer(TARGET)
-    val blockId = context.getArgument<Key>(BLOCK)
+    val blockId = context.requireId(BLOCK, blocks::lookupBlock)
     val amount = context.getArgumentOrNull<Int>(AMOUNT) ?: 1
 
-    requireKnownBlock(blocks, blockId)
     val itemStack = blocks.createBlockItem(blockId, amount)
         ?: throw commandError("Block '${blockId.asString()}' has no item.")
     val givenAmount = itemStack.amount // addItem may change the amount of the passed stack
@@ -181,10 +174,8 @@ private fun giveExecutor(blocks: Blocks): CommandAction<CommandSender> = { sende
 
 private fun setExecutor(blocks: Blocks): CommandAction<CommandSender> = { sender, context ->
     val location = context.getBlockLocation(LOCATION)
-    val blockId = context.getArgument<Key>(BLOCK)
+    val blockId = context.requireId(BLOCK, blocks::lookupBlock)
     val state = context.getArgumentOrNull<String>(STATE)
-
-    requireKnownBlock(blocks, blockId)
 
     val target = location.block
     val position = location.toPosition()
@@ -234,10 +225,6 @@ private fun breakBlock(blocks: Blocks, sender: CommandSender, location: Location
         }
         append(" at $position.")
     })
-}
-
-private fun requireKnownBlock(blocks: Blocks, blockId: Key) {
-    if (!blocks.hasBlock(blockId)) throw commandError("Unknown block '${blockId.asString()}'.")
 }
 
 private fun Player.requireTargetBlock(): Block =

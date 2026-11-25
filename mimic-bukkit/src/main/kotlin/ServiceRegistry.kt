@@ -107,7 +107,7 @@ internal class ServiceRegistry<T : MimicService>(
     }
 
     /** Returns `true` if the [id] is reserved by Mimic, so other plugins can't register a service with it. */
-    fun isReserved(id: String): Boolean = id == defaultId || id == MIMIC_ID || id == Key.MINECRAFT_NAMESPACE
+    fun isReserved(id: String): Boolean = id == defaultId || isAlwaysReserved(id)
 
     /** Unregisters all services registered by the given [plugin]. */
     @Synchronized
@@ -115,9 +115,12 @@ internal class ServiceRegistry<T : MimicService>(
         entries = entries.filter { it.plugin != plugin }
     }
 
-    private companion object {
+    companion object {
         /** Namespace of Mimic's combining registries. */
-        const val MIMIC_ID = "mimic"
+        private const val MIMIC_ID = "mimic"
+
+        /** Returns `true` if the [id] is reserved in every API, unlike the default ID of an API. */
+        fun isAlwaysReserved(id: String): Boolean = id == MIMIC_ID || id == Key.MINECRAFT_NAMESPACE
     }
 }
 
