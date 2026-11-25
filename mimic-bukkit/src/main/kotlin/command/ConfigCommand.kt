@@ -126,7 +126,8 @@ internal fun CommandBuilder.configSubcommand(
     }
 }
 
-private fun CommandBuilder.stringSetArgument(
+/** Argument accepting one of the options in any letter case. The [action] gets the option as it is spelled in the options. */
+internal fun CommandBuilder.stringSetArgument(
     name: String,
     valueDescription: String,
     provideOptions: () -> Set<String>,
@@ -136,9 +137,12 @@ private fun CommandBuilder.stringSetArgument(
     suggestsStrings(provideOptions = provideOptions)
     executesAny { sender, context ->
         val value = context.getArgument<String>(name)
-        if (value in permanentOptions) throw commandError("Built-in $valueDescription '$value' can't be disabled")
-        if (value !in provideOptions()) throw commandError("Unknown $valueDescription '$value'")
-        action(sender, value)
+        if (permanentOptions.any { it.equals(value, ignoreCase = true) }) {
+            throw commandError("Built-in $valueDescription '$value' can't be disabled")
+        }
+        val option = provideOptions().find { it.equals(value, ignoreCase = true) }
+            ?: throw commandError("Unknown $valueDescription '$value'")
+        action(sender, option)
     }
 }
 

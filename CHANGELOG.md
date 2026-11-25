@@ -34,6 +34,7 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
   So `classes check`, `items compare` and `blocks compare` now fail on an unknown ID.
 - New `lookup` commands to check config values: `/mimic levels|resources|items|blocks lookup` and `/mimic classes lookup class|slot`.
   `/mimic items find` and `/mimic blocks find` are now their aliases, so they show the lookup status.
+- Fixed `/mimic config` rejecting provider IDs typed in another letter case, although they are suggested.
 
 ## [v0.11.0] (2026-11-24)
 
