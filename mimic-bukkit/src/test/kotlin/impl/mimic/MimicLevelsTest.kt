@@ -26,6 +26,8 @@ import ru.endlesscode.mimic.ServiceRegistry
 import ru.endlesscode.mimic.level.LevelProgress
 import ru.endlesscode.mimic.level.LevelProvider
 import ru.endlesscode.mimic.level.LevelTrack
+import ru.endlesscode.mimic.test.TestLevelProvider
+import ru.endlesscode.mimic.test.levelProgress
 import kotlin.test.Test
 
 internal class MimicLevelsTest : BukkitTestBase() {
@@ -161,7 +163,7 @@ internal class MimicLevelsTest : BukkitTestBase() {
 
     @Test
     fun `when get progress - should use provider selected by namespace`() {
-        levels.getProgress(player, key("skills:profession/fishing")) shouldBe skills.progress
+        levels.getProgress(player, key("skills:profession/fishing")) shouldBe skills.progress["profession/fishing"]
     }
 
     @ParameterizedTest
@@ -184,14 +186,14 @@ internal class MimicLevelsTest : BukkitTestBase() {
 
     @Test
     fun `when set level and max level is unlimited - should not clamp it from above`() {
-        skills.progress = progress(maxLevel = null)
+        skills.progress["mining"] = levelProgress(maxLevel = null)
         levels.setLevel(player, key("skills:mining"), 1000).shouldBeTrue()
         skills.writes shouldContainExactly listOf("set mining 1000")
     }
 
     @Test
     fun `when set level and player has no data - should not call provider`() {
-        skills.progress = null
+        skills.progress.remove("mining")
         levels.setLevel(player, key("skills:mining"), 5).shouldBeFalse()
         skills.writes.shouldBeEmpty()
     }
@@ -217,7 +219,7 @@ internal class MimicLevelsTest : BukkitTestBase() {
             override val allTracks: Collection<LevelProvider.Track> = emptyList()
             override fun getTracks(player: Player): Collection<LevelProvider.Track> = allTracks
             override fun getPrimaryTrack(player: Player): LevelProvider.Track? = null
-            override fun getProgress(player: Player, trackId: String): LevelProgress = progress()
+            override fun getProgress(player: Player, trackId: String): LevelProgress = levelProgress()
         }
         levelProviders.register(readOnly, thirdParty, Normal)
 
@@ -268,46 +270,4 @@ internal class MimicLevelsTest : BukkitTestBase() {
 
     private fun List<LevelTrack>.keys() = map { it.key().asString() }
     private fun List<LevelTrack>.names() = map { it.name() }
-
-    private class TestLevelProvider(
-        override val id: String,
-        vararg paths: String,
-    ) : LevelProvider {
-        var failure: Throwable? = null
-        var playerTracks: List<String> = paths.toList()
-        var primaryTrack: String? = paths.first()
-        var progress: LevelProgress? = progress()
-        val writes = mutableListOf<String>()
-        var allTracksReads = 0
-
-        override val allTracks: Collection<LevelProvider.Track> = paths.map(::track)
-            get() = checked { allTracksReads++; field }
-
-        override fun getTracks(player: Player): Collection<LevelProvider.Track> = checked { playerTracks.map(::track) }
-        override fun getPrimaryTrack(player: Player): LevelProvider.Track? = checked { primaryTrack?.let(::track) }
-        override fun getProgress(player: Player, trackId: String): LevelProgress? =
-            checked { progress.takeIf { trackId in playerTracks } }
-
-        override fun setLevel(player: Player, trackId: String, level: Int): Boolean = write("set $trackId $level")
-        override fun giveExp(player: Player, trackId: String, amount: Double): Boolean = write("give $trackId $amount")
-        override fun takeExp(player: Player, trackId: String, amount: Double): Boolean = write("take $trackId $amount")
-
-        private fun track(path: String) = LevelProvider.Track(path, Component.text("Name of $path"))
-
-        private fun write(operation: String): Boolean = checked { writes += operation; true }
-
-        private inline fun <T> checked(block: () -> T): T {
-            failure?.let { throw it }
-            return block()
-        }
-    }
-
-    private companion object {
-        fun progress(maxLevel: Int? = 99) = LevelProgress.level(5)
-            .minLevel(1)
-            .apply { if (maxLevel != null) maxLevel(maxLevel) }
-            .exp(10.0)
-            .expToNextLevel(100.0)
-            .build()
-    }
 }

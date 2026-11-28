@@ -20,7 +20,6 @@ import org.bukkit.event.server.PluginDisableEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.ServicePriority.*
 import ru.endlesscode.mimic.classes.BukkitClassSystem
-import ru.endlesscode.mimic.classes.ClassProvider
 import ru.endlesscode.mimic.config.MimicConfig
 import ru.endlesscode.mimic.impl.mimic.MimicLevels
 import ru.endlesscode.mimic.impl.mimic.getPrimaryClassProviderId
@@ -28,6 +27,8 @@ import ru.endlesscode.mimic.impl.vanilla.MinecraftLevelProvider
 import ru.endlesscode.mimic.items.BukkitItemsRegistry
 import ru.endlesscode.mimic.items.ItemProvider
 import ru.endlesscode.mimic.level.*
+import ru.endlesscode.mimic.test.TestClassProvider
+import ru.endlesscode.mimic.test.TestLevelProvider
 import kotlin.test.Test
 
 internal class MimicImplTest : BukkitTestBase() {
@@ -88,7 +89,7 @@ internal class MimicImplTest : BukkitTestBase() {
 
     @Test
     fun `when preferred level system is a level provider - should use the level system with the highest priority`() {
-        mimic.registerLevelProvider(TestLevelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
         preferredLevelProvider = "tracks"
 
         mimic.getLevelSystemProvider().id shouldBe "custom"
@@ -96,7 +97,7 @@ internal class MimicImplTest : BukkitTestBase() {
 
     @Test
     fun `when level provider is set in config - should use its primary track`() {
-        mimic.registerLevelProvider(TestLevelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Lowest)
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Lowest)
         preferredLevelProvider = "tracks"
 
         mimic.levels.getPrimaryTrack(player)?.key()?.asString() shouldBe "tracks:level"
@@ -104,7 +105,7 @@ internal class MimicImplTest : BukkitTestBase() {
 
     @Test
     fun `when plugin is disabled - should unregister its level providers`() {
-        mimic.registerLevelProvider(TestLevelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
 
         mimic.onPluginDisable(PluginDisableEvent(thirdParty))
 
@@ -119,26 +120,26 @@ internal class MimicImplTest : BukkitTestBase() {
 
     @Test
     fun `when level system is registered after level provider with the same ID - should keep level provider`() {
-        mimic.registerLevelProvider(TestLevelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
         mimic.registerLevelSystem(TestLevelSystemProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
 
-        mimic.levels.trackName("tracks:level") shouldBe Component.empty()
+        mimic.levels.trackName("tracks:level") shouldBe Component.text("Name of level")
     }
 
     @Test
     fun `when level provider is registered after level system with the same ID - should replace it`() {
         mimic.registerLevelSystem(TestLevelSystemProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
-        mimic.registerLevelProvider(TestLevelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, Normal)
 
-        mimic.levels.trackName("tracks:level") shouldBe Component.empty()
+        mimic.levels.trackName("tracks:level") shouldBe Component.text("Name of level")
     }
 
     @Test
     fun `when level provider is registered after level system by another plugin - should replace it`() {
         mimic.registerLevelSystem(TestLevelSystemProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, High)
-        mimic.registerLevelProvider(TestLevelProvider("tracks"), MimicApiLevel.CURRENT, otherPlugin, Normal)
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, otherPlugin, Normal)
 
-        mimic.levels.trackName("tracks:level") shouldBe Component.empty()
+        mimic.levels.trackName("tracks:level") shouldBe Component.text("Name of level")
     }
 
     @Test
@@ -164,14 +165,14 @@ internal class MimicImplTest : BukkitTestBase() {
     @Test
     fun `when class provider is registered after class system by another plugin - should replace it`() {
         mimic.registerClassSystem(TestClassSystemProvider("rpg"), MimicApiLevel.CURRENT, thirdParty, High)
-        mimic.registerClassProvider(TestClassProvider("rpg"), MimicApiLevel.CURRENT, otherPlugin, Normal)
+        mimic.registerClassProvider(classProvider("rpg"), MimicApiLevel.CURRENT, otherPlugin, Normal)
 
         mimic.classes.getAllSlots().map { it.key().asString() } shouldContainExactly listOf("rpg:native")
     }
 
     @Test
     fun `when class system is registered after class provider with the same ID - should not bridge it`() {
-        mimic.registerClassProvider(TestClassProvider("rpg"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        mimic.registerClassProvider(classProvider("rpg"), MimicApiLevel.CURRENT, thirdParty, Normal)
         mimic.registerClassSystem(TestClassSystemProvider("rpg"), MimicApiLevel.CURRENT, otherPlugin, High)
 
         mimic.classes.getAllSlots().map { it.key().asString() } shouldContainExactly listOf("rpg:native")
@@ -179,7 +180,9 @@ internal class MimicImplTest : BukkitTestBase() {
 
     @Test
     fun `when class provider uses reserved ID - should not register it`() {
-        mimic.registerClassProvider(TestClassProvider("permissions"), MimicApiLevel.CURRENT, thirdParty, Normal) shouldBe null
+        val provider = classProvider("permissions")
+
+        mimic.registerClassProvider(provider, MimicApiLevel.CURRENT, thirdParty, Normal) shouldBe null
     }
 
     @Test
@@ -214,7 +217,7 @@ internal class MimicImplTest : BukkitTestBase() {
 
     @Test
     fun `when preferred class system is a class provider - should use the class system with the highest priority`() {
-        mimic.registerClassProvider(TestClassProvider("rpg"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        mimic.registerClassProvider(classProvider("rpg"), MimicApiLevel.CURRENT, thirdParty, Normal)
         preferredClassProvider = "rpg"
 
         mimic.getClassSystemProvider().id shouldBe "permissions"
@@ -232,7 +235,8 @@ internal class MimicImplTest : BukkitTestBase() {
     // https://github.com/EndlessCodeGroup/Mimic/issues/85
     @Test
     fun `when items registry is registered - should keep its own way to compare items`() {
-        val registry = mimic.registerItemsRegistry(TestItemsRegistry("legacy"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        val registry =
+            mimic.registerItemsRegistry(TestItemsRegistry("legacy"), MimicApiLevel.CURRENT, thirdParty, Normal)
 
         registry?.isSameItem(ItemStack(Material.STONE), "any").shouldBeTrue()
     }
@@ -275,23 +279,12 @@ internal class MimicImplTest : BukkitTestBase() {
 
     private fun Levels.trackName(id: String) = getAllTracks().single { it.key().asString() == id }.name()
 
-    private class TestLevelProvider(override val id: String) : LevelProvider {
-        private val track = LevelProvider.Track("level", Component.empty())
-        override val allTracks: Collection<LevelProvider.Track> = listOf(track)
-        override fun getTracks(player: Player): Collection<LevelProvider.Track> = allTracks
-        override fun getPrimaryTrack(player: Player): LevelProvider.Track = track
-        override fun getProgress(player: Player, trackId: String): LevelProgress? = null
-    }
+    private fun levelProvider(id: String) = TestLevelProvider(id, "level")
+
+    private fun classProvider(id: String) = TestClassProvider(id, slots = listOf("native"))
 
     private class TestLevelSystemProvider(override val id: String) : BukkitLevelSystem.Provider {
         override fun getSystem(player: Player): BukkitLevelSystem = error("Not used")
-    }
-
-    private class TestClassProvider(override val id: String) : ClassProvider {
-        override val allSlots: Collection<ClassProvider.Slot> = listOf(ClassProvider.Slot("native", Component.empty()))
-        override val allClasses: Collection<ClassProvider.ClassDefinition> = emptyList()
-        override fun getClasses(player: Player): Map<String, ClassProvider.ClassDefinition> = emptyMap()
-        override fun getPrimarySlot(player: Player): ClassProvider.Slot? = null
     }
 
     private class TestItemProvider(override val id: String) : ItemProvider {

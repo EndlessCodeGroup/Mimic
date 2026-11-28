@@ -13,7 +13,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.mockk.every
 import net.kyori.adventure.key.Key
-import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
@@ -26,6 +25,8 @@ import ru.endlesscode.mimic.ServiceRegistry
 import ru.endlesscode.mimic.classes.CharacterClass
 import ru.endlesscode.mimic.classes.ClassProvider
 import ru.endlesscode.mimic.internal.Log
+import ru.endlesscode.mimic.test.TestClassProvider
+import ru.endlesscode.mimic.test.classDefinition
 import kotlin.test.Test
 
 internal class MimicClassesTest : BukkitTestBase() {
@@ -41,17 +42,17 @@ internal class MimicClassesTest : BukkitTestBase() {
     private val legacy = TestClassProvider(
         id = "legacy",
         slots = listOf("class"),
-        classes = listOf(definition("mage")),
+        classes = listOf(classDefinition("mage")),
         playerClasses = mapOf("class" to "mage"),
     )
     private val rpg = TestClassProvider(
         id = "rpg",
         slots = listOf("class", "race"),
         classes = listOf(
-            definition("warrior", levelTrack = "class"),
-            definition("paladin", "warrior"),
-            definition("templar", "paladin"),
-            definition("elf"),
+            classDefinition("warrior", levelTrack = "class"),
+            classDefinition("paladin", "warrior"),
+            classDefinition("templar", "paladin"),
+            classDefinition("elf"),
         ),
         playerClasses = mapOf("class" to "paladin", "race" to "elf"),
     )
@@ -81,7 +82,7 @@ internal class MimicClassesTest : BukkitTestBase() {
     fun `when get all classes - should skip invalid and duplicated IDs`() {
         val provider = TestClassProvider(
             id = "broken",
-            classes = listOf(definition("valid"), definition("Invalid"), definition(""), definition("valid")),
+            classes = listOf("valid", "Invalid", "", "valid").map { classDefinition(it) },
         )
         classProviders.register(provider, thirdParty, Normal)
 
@@ -125,7 +126,7 @@ internal class MimicClassesTest : BukkitTestBase() {
 
     @Test
     fun `when level track is invalid - should return class without level track`() {
-        rpg.classes = listOf(definition("warrior", levelTrack = "Invalid"))
+        rpg.classes = listOf(classDefinition("warrior", levelTrack = "Invalid"))
 
         classes.getAllClasses().single { it.key() == Key.key("rpg:warrior") }.levelTrack().shouldBeNull()
     }
@@ -185,14 +186,18 @@ internal class MimicClassesTest : BukkitTestBase() {
     fun `when player class is not in all classes - should use its own parents`() {
         rpg.classes = emptyList()
         rpg.playerClasses = mapOf("class" to "paladin")
-        rpg.extraClasses = mapOf("paladin" to definition("paladin", "warrior"))
+        rpg.extraClasses = mapOf("paladin" to classDefinition("paladin", "warrior"))
 
         classes.hasClass(player, Key.key("rpg:warrior")).shouldBeTrue()
     }
 
     @Test
     fun `when class is defined twice - should use the first definition`() {
-        rpg.classes = listOf(definition("paladin", "warrior"), definition("templar", "paladin"), definition("paladin"))
+        rpg.classes = listOf(
+            classDefinition("paladin", "warrior"),
+            classDefinition("templar", "paladin"),
+            classDefinition("paladin"),
+        )
         rpg.playerClasses = mapOf("class" to "templar")
 
         classes.hasClass(player, Key.key("rpg:warrior")).shouldBeTrue()
@@ -231,7 +236,7 @@ internal class MimicClassesTest : BukkitTestBase() {
 
     @Test
     fun `when parents have a cycle - should not loop`() {
-        rpg.classes = listOf(definition("a", "b"), definition("b", "a"))
+        rpg.classes = listOf(classDefinition("a", "b"), classDefinition("b", "a"))
         rpg.playerClasses = mapOf("class" to "a")
 
         classes.hasClass(player, Key.key("rpg:b")).shouldBeTrue()
@@ -358,7 +363,8 @@ internal class MimicClassesTest : BukkitTestBase() {
         status: LookupStatus,
         expected: String?,
     ) {
-        classProviders.register(TestClassProvider(id = "other", classes = listOf(definition("mage"))), thirdParty, Lowest)
+        val other = TestClassProvider(id = "other", classes = listOf(classDefinition("mage")))
+        classProviders.register(other, thirdParty, Lowest)
         preferredProviderId = preferred.orEmpty()
 
         val result = classes.lookupClass(value)
@@ -368,48 +374,4 @@ internal class MimicClassesTest : BukkitTestBase() {
     }
 
     private fun Collection<CharacterClass>.keys() = map { it.key().asString() }
-
-    private class TestClassProvider(
-        override val id: String,
-        slots: List<String> = emptyList(),
-        var classes: List<ClassProvider.ClassDefinition> = emptyList(),
-        var playerClasses: Map<String, String> = emptyMap(),
-    ) : ClassProvider {
-        var failure: Throwable? = null
-        var primarySlot: String? = slots.firstOrNull()
-        var extraClasses: Map<String, ClassProvider.ClassDefinition> = emptyMap()
-        val writes = mutableListOf<String>()
-        var allClassesReads = 0
-        var playerClassesReads = 0
-
-        override val allSlots: Collection<ClassProvider.Slot> = slots.map(::slot)
-            get() = checked { field }
-
-        override val allClasses: Collection<ClassProvider.ClassDefinition>
-            get() = checked { allClassesReads++; classes }
-
-        override fun getClasses(player: Player): Map<String, ClassProvider.ClassDefinition> = checked {
-            playerClassesReads++
-            playerClasses.mapValues { (_, classId) ->
-                classes.find { it.id == classId } ?: extraClasses[classId] ?: definition(classId)
-            }
-        }
-
-        override fun getPrimarySlot(player: Player): ClassProvider.Slot? = checked { primarySlot?.let(::slot) }
-
-        override fun setClass(player: Player, classId: String, slotId: String?): Boolean =
-            checked { writes += "$classId in $slotId"; true }
-
-        private fun slot(id: String) = ClassProvider.Slot(id, Component.text("Name of $id"))
-
-        private inline fun <T> checked(block: () -> T): T {
-            failure?.let { throw it }
-            return block()
-        }
-    }
-
-    private companion object {
-        fun definition(id: String, vararg parents: String, levelTrack: String? = null) =
-            ClassProvider.ClassDefinition(id, Component.text("Name of $id"), parents.toSet(), levelTrack)
-    }
 }

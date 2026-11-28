@@ -13,7 +13,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import net.kyori.adventure.key.Key
-import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
@@ -27,6 +26,7 @@ import ru.endlesscode.mimic.resources.Resource
 import ru.endlesscode.mimic.resources.ResourceProvider
 import ru.endlesscode.mimic.resources.ResourceProvider.ResourceDefinition
 import ru.endlesscode.mimic.resources.ResourceState
+import ru.endlesscode.mimic.test.TestResourceProvider
 import kotlin.math.floor
 import kotlin.test.Test
 
@@ -146,7 +146,7 @@ internal class MimicResourcesTest : BukkitTestBase() {
 
     @Test
     fun `when get state - should use provider selected by namespace`() {
-        minecraft.amounts["food"] = 7.0
+        minecraft.states["food"] = ResourceState.of(7.0, 20.0)
 
         resources.getState(player, Key.key("minecraft:food")) shouldBe ResourceState.of(7.0, 20.0)
         resources.getState(player, MANA) shouldBe ResourceState.of(10.0, 20.0)
@@ -162,7 +162,7 @@ internal class MimicResourcesTest : BukkitTestBase() {
     fun `when take - should take the amount`() {
         resources.take(player, MANA, 4.0).shouldBeTrue()
 
-        rpg.amounts["mana"] shouldBe 6.0
+        rpg.states["mana"]?.amount shouldBe 6.0
     }
 
     @Test
@@ -191,10 +191,10 @@ internal class MimicResourcesTest : BukkitTestBase() {
 
     @Test
     fun `when take from amount above max - should not lower it to max`() {
-        rpg.amounts["mana"] = 25.0
+        rpg.states["mana"] = ResourceState.of(25.0, 20.0)
 
         resources.take(player, MANA, 1.0).shouldBeTrue()
-        rpg.amounts["mana"] shouldBe 24.0
+        rpg.states["mana"]?.amount shouldBe 24.0
     }
 
     @Test
@@ -209,7 +209,7 @@ internal class MimicResourcesTest : BukkitTestBase() {
         rpg.changeAmount = { current, new -> current - (current - new) / 2 }
 
         resources.take(player, MANA, 4.0).shouldBeTrue()
-        rpg.amounts["mana"] shouldBe 8.0
+        rpg.states["mana"]?.amount shouldBe 8.0
     }
 
     @Test
@@ -217,10 +217,10 @@ internal class MimicResourcesTest : BukkitTestBase() {
         rpg.changeAmount = { _, new -> floor(new) }
 
         resources.take(player, MANA, 0.5).shouldBeTrue()
-        rpg.amounts["mana"] shouldBe 9.0
+        rpg.states["mana"]?.amount shouldBe 9.0
 
         resources.give(player, MANA, 1.5).shouldBeTrue()
-        rpg.amounts["mana"] shouldBe 10.0
+        rpg.states["mana"]?.amount shouldBe 10.0
     }
 
     @ParameterizedTest
@@ -228,12 +228,12 @@ internal class MimicResourcesTest : BukkitTestBase() {
     fun `when give - should not exceed max`(amount: Double, expected: Double) {
         resources.give(player, MANA, amount).shouldBeTrue()
 
-        rpg.amounts["mana"] shouldBe expected
+        rpg.states["mana"]?.amount shouldBe expected
     }
 
     @Test
     fun `when give and amount is above max - should not lower it`() {
-        rpg.amounts["mana"] = 25.0
+        rpg.states["mana"] = ResourceState.of(25.0, 20.0)
 
         resources.give(player, MANA, 1.0).shouldBeTrue()
         rpg.writes.shouldBeEmpty()
@@ -244,7 +244,7 @@ internal class MimicResourcesTest : BukkitTestBase() {
     fun `when set - should keep amount between zero and max`(amount: Double, expected: Double) {
         resources.set(player, MANA, amount).shouldBeTrue()
 
-        rpg.amounts["mana"] shouldBe expected
+        rpg.states["mana"]?.amount shouldBe expected
     }
 
     @ParameterizedTest
@@ -297,43 +297,6 @@ internal class MimicResourcesTest : BukkitTestBase() {
     }
 
     private fun List<Resource>.keys() = map { it.key().asString() }
-
-    /** Keeps amounts in memory, every resource starts with 10 of 20. */
-    private class TestResourceProvider(
-        override val id: String,
-        vararg paths: String,
-    ) : ResourceProvider {
-        var failure: Throwable? = null
-        var primaryResource: String? = paths.first()
-        val amounts = paths.associateWithTo(mutableMapOf()) { 10.0 }
-        val writes = mutableListOf<String>()
-        var reads = 0
-
-        /** What the plugin does with a requested amount: returns the amount to store. */
-        var changeAmount: (current: Double, new: Double) -> Double = { _, new -> new }
-
-        override val allResources: Collection<ResourceDefinition> = paths.map(::definition)
-            get() = checked { field }
-
-        override fun getPrimaryResource(player: Player): ResourceDefinition? =
-            checked { reads++; primaryResource?.let(::definition) }
-
-        override fun getState(player: Player, resourceId: String): ResourceState? =
-            checked { reads++; amounts[resourceId]?.let { ResourceState.of(it, 20.0) } }
-
-        override fun setAmount(player: Player, resourceId: String, amount: Double): Boolean = checked {
-            writes += "set $resourceId $amount"
-            amounts[resourceId] = changeAmount(amounts.getValue(resourceId), amount)
-            true
-        }
-
-        private fun definition(path: String) = ResourceDefinition(path, Component.text("Name of $path"))
-
-        private inline fun <T> checked(block: () -> T): T {
-            failure?.let { throw it }
-            return block()
-        }
-    }
 
     private companion object {
         val MANA = Key.key("rpg:mana")

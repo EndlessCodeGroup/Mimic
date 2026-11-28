@@ -9,7 +9,6 @@ import io.mockk.every
 import io.mockk.mockk
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
-import org.bukkit.entity.Player
 import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
 import org.junit.jupiter.params.ParameterizedTest
@@ -22,8 +21,11 @@ import ru.endlesscode.mimic.impl.mimic.MimicResources
 import ru.endlesscode.mimic.level.LevelProgress
 import ru.endlesscode.mimic.level.LevelProvider
 import ru.endlesscode.mimic.resources.ResourceProvider
-import ru.endlesscode.mimic.resources.ResourceProvider.ResourceDefinition
 import ru.endlesscode.mimic.resources.ResourceState
+import ru.endlesscode.mimic.test.TestClassProvider
+import ru.endlesscode.mimic.test.TestLevelProvider
+import ru.endlesscode.mimic.test.TestResourceProvider
+import ru.endlesscode.mimic.test.levelProgress
 import kotlin.test.Test
 
 internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
@@ -36,20 +38,26 @@ internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
         ServiceRegistry<ResourceProvider>("ResourceProvider", plugin, defaultId = "minecraft")
     private var preferredResourceProviderId = ""
 
-    private val minecraft = TestLevelProvider(id = "minecraft", "level")
-    private val skills = TestLevelProvider(id = "skills", "mining", "profession/fly_fishing").apply {
-        progress["mining"] = progress()
-    }
+    private val minecraft = TestLevelProvider(id = "minecraft", "level").apply { progress.clear() }
+    private val skills = TestLevelProvider(id = "skills", "mining", "profession/fly_fishing")
     private val rpg = TestClassProvider(
         id = "rpg",
         slots = listOf("class", "race"),
-        playerClasses = mutableMapOf(
-            "class" to definition("fire_mage", Component.text("Fire ", NamedTextColor.RED).append(Component.text("Mage"))),
+        classes = listOf(
+            ClassProvider.ClassDefinition(
+                "fire_mage",
+                Component.text("Fire ", NamedTextColor.RED).append(Component.text("Mage")),
+            ),
         ),
+        playerClasses = mapOf("class" to "fire_mage"),
     )
 
-    private val minecraftResources = TestResourceProvider(id = "minecraft", "food", primary = null)
+    private val minecraftResources = TestResourceProvider(id = "minecraft", "food").apply {
+        primaryResource = null
+        states.clear()
+    }
     private val rpgResources = TestResourceProvider(id = "rpg", "mana", "stamina").apply {
+        states.remove("stamina")
         states["mana"] = ResourceState.of(15.0, 20.0)
     }
 
@@ -113,7 +121,7 @@ internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
     @ParameterizedTest
     @ValueSource(strings = ["level_skills:profession/fly_fishing", "level_profession/fly_fishing"])
     fun `when track ID contains separators - should keep them`(params: String) {
-        skills.progress["profession/fly_fishing"] = progress(level = 7)
+        skills.progress["profession/fly_fishing"] = levelProgress(level = 7)
 
         request(params) shouldBe "7"
     }
@@ -304,7 +312,7 @@ internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
 
     @Test
     fun `when player has no primary class - should return empty string`() {
-        rpg.playerClasses.clear()
+        rpg.playerClasses = emptyMap()
 
         request("primary_class") shouldBe ""
         request("primary_class_id") shouldBe ""
@@ -325,7 +333,7 @@ internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
     @ParameterizedTest
     @ValueSource(strings = ["primary_resource", "primary_max_resource"])
     fun `when player has no primary resource - should return empty string`(params: String) {
-        rpgResources.primary = null
+        rpgResources.primaryResource = null
 
         request(params) shouldBe ""
     }
@@ -358,7 +366,7 @@ internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
         "1.0E10,     10000000000",
     )
     fun `when format number - should use up to two decimals without grouping`(number: Double, expected: String) {
-        skills.progress["mining"] = progress(exp = number, expToNextLevel = number)
+        skills.progress["mining"] = levelProgress(exp = number, expToNextLevel = number)
         rpgResources.states["mana"] = ResourceState.of(number, number)
 
         request("exp_skills:mining") shouldBe expected
@@ -368,54 +376,4 @@ internal class MimicPlaceholderExpansionTest : BukkitTestBase() {
     }
 
     private fun request(params: String): String? = expansion.onRequest(player, params)
-
-    private fun definition(id: String, name: Component) = ClassProvider.ClassDefinition(id, name)
-
-    private fun progress(level: Int = 5, exp: Double = 10.0, expToNextLevel: Double = 100.0) =
-        LevelProgress.level(level)
-            .minLevel(1)
-            .maxLevel(99)
-            .exp(exp)
-            .expToNextLevel(expToNextLevel)
-            .build()
-
-    private class TestLevelProvider(
-        override val id: String,
-        vararg paths: String,
-    ) : LevelProvider {
-        override val allTracks: Collection<LevelProvider.Track> = paths.map { LevelProvider.Track(it, Component.text(it)) }
-        var primaryTrack: LevelProvider.Track? = allTracks.first()
-        val progress = mutableMapOf<String, LevelProgress>()
-
-        override fun getTracks(player: Player): Collection<LevelProvider.Track> = allTracks
-        override fun getPrimaryTrack(player: Player): LevelProvider.Track? = primaryTrack
-        override fun getProgress(player: Player, trackId: String): LevelProgress? = progress[trackId]
-    }
-
-    private class TestResourceProvider(
-        override val id: String,
-        vararg paths: String,
-        var primary: String? = paths.first(),
-    ) : ResourceProvider {
-        override val allResources: Collection<ResourceDefinition> = paths.map(::definition)
-        val states = mutableMapOf<String, ResourceState>()
-
-        override fun getPrimaryResource(player: Player): ResourceDefinition? = primary?.let(::definition)
-        override fun getState(player: Player, resourceId: String): ResourceState? = states[resourceId]
-
-        private fun definition(id: String) = ResourceDefinition(id, Component.text(id))
-    }
-
-    private class TestClassProvider(
-        override val id: String,
-        slots: List<String>,
-        val playerClasses: MutableMap<String, ClassProvider.ClassDefinition> = mutableMapOf(),
-    ) : ClassProvider {
-        override val allSlots: List<ClassProvider.Slot> = slots.map { ClassProvider.Slot(it, Component.text(it)) }
-        override val allClasses: Collection<ClassProvider.ClassDefinition>
-            get() = playerClasses.values
-
-        override fun getClasses(player: Player): Map<String, ClassProvider.ClassDefinition> = playerClasses
-        override fun getPrimarySlot(player: Player): ClassProvider.Slot = allSlots.first()
-    }
 }
