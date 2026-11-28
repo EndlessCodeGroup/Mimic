@@ -58,6 +58,11 @@ internal class MimicClasses(
         }
     }
 
+    override fun getClassInSlot(player: Player, slotId: Key): CharacterClass? {
+        if (!player.isOnline) return null
+        return findSlotProvider(slotId)?.classInSlot(player, slotId.value())
+    }
+
     override fun getPrimaryClass(player: Player): CharacterClass? {
         if (!player.isOnline) return null
         return providers.selectPrimary { it.getPrimaryClass(player) }
@@ -98,7 +103,7 @@ internal class MimicClasses(
         val provider = findProvider(classId)
         if (provider == null || provider.service.id != slotId.namespace()) {
             // The class can't be set, the slot is looked up only to warn about a slot ID without the namespace
-            providers.find(slotId, SLOT) { path -> hasSlot(path) }
+            findSlotProvider(slotId)
             return false
         }
         return provider.setClass(player, classId, slotId.value())
@@ -111,6 +116,9 @@ internal class MimicClasses(
 
     private fun findProvider(classId: Key): ClassProviderEntry? =
         providers.find(classId, CLASS) { path -> hasClass(path) }
+
+    private fun findSlotProvider(slotId: Key): ClassProviderEntry? =
+        providers.find(slotId, SLOT) { path -> hasSlot(path) }
 
     private fun ClassProviderEntry.hasSlot(path: String): Boolean =
         call(default = false) { allSlots.any { it.id == path } }
@@ -136,9 +144,11 @@ internal class MimicClasses(
 
     private fun ClassProviderEntry.getPrimaryClass(player: Player): CharacterClass? {
         val slot = call(default = null) { getPrimarySlot(player) } ?: return null
-        val definition = validClasses(player)[slot.id] ?: return null
-        return characterClass(definition)
+        return classInSlot(player, slot.id)
     }
+
+    private fun ClassProviderEntry.classInSlot(player: Player, path: String): CharacterClass? =
+        validClasses(player)[path]?.let { characterClass(it) }
 
     private fun ClassProviderEntry.classSlot(slot: ClassProvider.Slot): ClassSlot =
         MimicClassSlot(key(slot.id), slot.name)

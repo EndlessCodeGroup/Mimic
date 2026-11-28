@@ -116,6 +116,14 @@ public interface Classes {
     public fun getClasses(player: Player): Map<Key, CharacterClass>
 
     /**
+     * Returns the class the [player] has in the slot with [slotId], or `null` if the slot is empty or doesn't exist.
+     * Prefer it to [getClasses] when you need a single slot.
+     *
+     * @since 0.12.0
+     */
+    public fun getClassInSlot(player: Player, slotId: Key): CharacterClass?
+
+    /**
      * Returns the class that best represents the [player]'s class, or `null` if there is no such class.
      *
      * Server owners choose the plugin for it with the `class-provider` option in Mimic config.

@@ -335,6 +335,9 @@ if (playerClass == null) return; // The player hasn't picked a class yet
 Key levelTrack = playerClass.levelTrack();
 boolean isExperienced = levelTrack != null && levels.hasLevel(player, levelTrack, 30);
 
+// The class in one slot, `null` if the slot is empty.
+CharacterClass race = classes.getClassInSlot(player, Key.key("fabled:race"));
+
 // All classes of the player, where key is a slot ID. Empty slots are omitted.
 Map<Key, CharacterClass> playerClasses = classes.getClasses(player);
 ```

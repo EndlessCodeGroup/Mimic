@@ -21,6 +21,11 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 }
 ```
 
+### API changes
+
+- Added `Classes.getClassInSlot(player, slotId)` returning the player's class in one slot.
+  Unlike `getClasses(player)`, it asks only the plugin of the slot.
+
 ## [v0.11.0] (2026-11-24)
 
 ### Items API

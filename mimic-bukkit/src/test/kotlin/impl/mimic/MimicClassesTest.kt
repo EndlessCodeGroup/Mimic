@@ -19,6 +19,7 @@ import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import ru.endlesscode.mimic.BukkitTestBase
 import ru.endlesscode.mimic.LookupStatus
 import ru.endlesscode.mimic.ServiceRegistry
@@ -214,6 +215,21 @@ internal class MimicClassesTest : BukkitTestBase() {
     }
 
     @Test
+    fun `when get class in a slot - should ask only the provider of the slot`() {
+        val race = classes.getClassInSlot(player, Key.key("rpg:race"))
+
+        race?.key()?.asString() shouldBe "rpg:elf"
+        rpg.playerClassesReads shouldBe 1
+        legacy.playerClassesReads shouldBe 0
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["rpg:profession", "legacy:race", "unknown:race", "race"])
+    fun `when there is no class in the slot - should return null`(slotId: String) {
+        classes.getClassInSlot(player, Key.key(slotId)).shouldBeNull()
+    }
+
+    @Test
     fun `when parents have a cycle - should not loop`() {
         rpg.classes = listOf(definition("a", "b"), definition("b", "a"))
         rpg.playerClasses = mapOf("class" to "a")
@@ -281,6 +297,7 @@ internal class MimicClassesTest : BukkitTestBase() {
         classes.getAllClasses().keys() shouldContainExactly listOf("legacy:mage")
         classes.getClasses(player).keys.map { it.asString() } shouldContainExactly listOf("legacy:class")
         classes.getPrimaryClass(player)?.key()?.asString() shouldBe "legacy:mage"
+        classes.getClassInSlot(player, Key.key("rpg:race")).shouldBeNull()
         classes.hasClass(player, Key.key("rpg:warrior")).shouldBeFalse()
         classes.setClass(player, Key.key("rpg:warrior")).shouldBeFalse()
     }
@@ -291,6 +308,7 @@ internal class MimicClassesTest : BukkitTestBase() {
 
         classes.getClasses(player).shouldBeEmpty()
         classes.getPrimaryClass(player).shouldBeNull()
+        classes.getClassInSlot(player, Key.key("rpg:race")).shouldBeNull()
         classes.hasClass(player, Key.key("rpg:paladin")).shouldBeFalse()
         classes.setClass(player, Key.key("rpg:warrior")).shouldBeFalse()
         rpg.writes.shouldBeEmpty()
@@ -362,6 +380,7 @@ internal class MimicClassesTest : BukkitTestBase() {
         var extraClasses: Map<String, ClassProvider.ClassDefinition> = emptyMap()
         val writes = mutableListOf<String>()
         var allClassesReads = 0
+        var playerClassesReads = 0
 
         override val allSlots: Collection<ClassProvider.Slot> = slots.map(::slot)
             get() = checked { field }
@@ -370,6 +389,7 @@ internal class MimicClassesTest : BukkitTestBase() {
             get() = checked { allClassesReads++; classes }
 
         override fun getClasses(player: Player): Map<String, ClassProvider.ClassDefinition> = checked {
+            playerClassesReads++
             playerClasses.mapValues { (_, classId) ->
                 classes.find { it.id == classId } ?: extraClasses[classId] ?: definition(classId)
             }
