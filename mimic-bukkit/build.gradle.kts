@@ -41,6 +41,7 @@ bukkit {
             "EcoItems",
         )
         softDepend = listOf("PlaceholderAPI")
+        foliaSupported = true
     }
 
     server {
@@ -221,7 +222,7 @@ modrinth {
     versionType = "release"
     uploadFile.set(tasks.shadowJar)
     changelog = providers.environmentVariable("RELEASE_NOTES").orElse("")
-    loaders.addAll("paper", "purpur")
+    loaders.addAll("paper", "purpur", "folia")
     gameVersions.addAll(supportedGameVersions)
     dependencies {
         optional.project("auraskills")
