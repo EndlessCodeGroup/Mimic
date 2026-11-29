@@ -3,6 +3,8 @@
 
 package ru.endlesscode.mimic.config
 
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeEmpty
@@ -11,6 +13,8 @@ import org.junit.jupiter.api.io.TempDir
 import ru.endlesscode.mimic.BukkitTestBase
 import java.io.File
 import kotlin.test.Test
+
+private const val BROKEN_CONFIG = "level-provider: [custom\n"
 
 internal class MimicConfigTest : BukkitTestBase() {
 
@@ -73,6 +77,39 @@ internal class MimicConfigTest : BukkitTestBase() {
 
         loadConfig().classProvider shouldBe "custom"
         file.readText() shouldNotContain "class-system"
+    }
+
+    @Test
+    fun `when reload - should apply changes made in the file`() {
+        val config = loadConfig()
+        config.classProvider = "removed"
+        file.writeText("level-provider: custom\n")
+
+        config.reload().shouldBeTrue()
+
+        config.levelProvider shouldBe "custom"
+        config.classProvider.shouldBeEmpty()
+    }
+
+    @Test
+    fun `when reload a broken file - should keep the file and the values`() {
+        val config = loadConfig()
+        config.levelProvider = "custom"
+        file.writeText(BROKEN_CONFIG)
+
+        config.reload().shouldBeFalse()
+
+        config.levelProvider shouldBe "custom"
+        file.readText() shouldBe BROKEN_CONFIG
+    }
+
+    @Test
+    fun `when load a broken file - should not overwrite it`() {
+        file.writeText(BROKEN_CONFIG)
+
+        loadConfig()
+
+        file.readText() shouldBe BROKEN_CONFIG
     }
 
     @Test

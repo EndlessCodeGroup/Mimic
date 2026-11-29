@@ -15,6 +15,8 @@ If some plugin requires Mimic, just put it into `plugins/` folder.
 Mimic requires Paper 1.20.6+ and Java 21.
 
 You can configure in `config.yml` what APIs implementations should be used, or use `/mimic config` command.
+If you edit `config.yml` by hand, run `/mimic config reload` to apply the changes.
+Changing an option with `/mimic config` before the reload overwrites your edits.
 
 #### Permissions
 

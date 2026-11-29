@@ -43,7 +43,8 @@ internal class MimicConfig(
         reload()
     }
 
-    fun reload() {
+    /** Loads the config from the file. Returns `false` if it can't be loaded, the file isn't overwritten then. */
+    fun reload(): Boolean {
         try {
             if (!file.exists()) {
                 file.parentFile.mkdirs()
@@ -57,8 +58,10 @@ internal class MimicConfig(
             validateConfigValues()
         } catch (e: Throwable) {
             Log.w(e, "Failed to load config.")
+            return false
         }
         save()
+        return true
     }
 
     /** Moves the value of the option with [legacyPath] to the [property], if the latter isn't set. */

@@ -42,6 +42,9 @@ Is your favorite plugin missing? [Open an issue](https://github.com/EndlessCodeG
 If several plugins provide the same feature, choose which one to use with `/mimic config`.
 Every option in its output is clickable.
 
+If you edit `config.yml` by hand, run `/mimic config reload` to apply the changes.
+Changing an option with `/mimic config` before the reload overwrites your edits.
+
 ## Commands
 
 All commands require the `mimic.admin` permission.

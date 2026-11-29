@@ -36,6 +36,8 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 - New `lookup` commands to check config values: `/mimic levels|resources|items|blocks lookup` and `/mimic classes lookup class|slot`.
   `/mimic items find` and `/mimic blocks find` are now their aliases, so they show the lookup status.
 - Fixed `/mimic config` rejecting provider IDs typed in another letter case, although they are suggested.
+- New `/mimic config reload` command applies changes made in `config.yml` without a restart.
+- Fixed `config.yml` being overwritten if it can't be loaded.
 - Added Folia support: `/mimic` commands run on the thread owning the target player or block ([#98](https://github.com/EndlessCodeGroup/Mimic/issues/98)).
 - **Changed:** `/mimic levels|classes|resources|inventory` show the providers. For levels, classes and resources, with the IDs each of them has.
   Use their `info` subcommand to see a player's data, and add the player's name when running it from the console.

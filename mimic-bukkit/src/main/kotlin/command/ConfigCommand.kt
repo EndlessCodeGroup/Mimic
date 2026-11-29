@@ -24,6 +24,7 @@ import ru.endlesscode.mimic.impl.vanilla.MinecraftItemProvider
  * /mimic config [single-property] [value]
  * /mimic config [collection-property] add|remove [value]
  * /mimic config reset [property]
+ * /mimic config reload
  * ```
  */
 internal fun CommandBuilder.configSubcommand(
@@ -113,6 +114,14 @@ internal fun CommandBuilder.configSubcommand(
         }
     }
 
+    // Apply changes made in the config file
+    literal(ACTION_RELOAD) {
+        executesAny { sender, _ ->
+            if (!config.reload()) throw commandError("Failed to load config, see the server log for details.")
+            showConfig(sender)
+        }
+    }
+
     // Reset a property to its default value
     literal(ACTION_RESET) {
         for (property in MimicConfig.properties) {
@@ -151,4 +160,5 @@ private const val ITEM_PROVIDER = "item-provider"
 private const val BLOCK_PROVIDER = "block-provider"
 private const val ACTION_ADD = "add"
 private const val ACTION_REMOVE = "remove"
+private const val ACTION_RELOAD = "reload"
 internal const val ACTION_RESET = "reset"
