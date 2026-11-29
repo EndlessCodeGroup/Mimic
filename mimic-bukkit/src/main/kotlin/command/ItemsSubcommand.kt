@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendLine
 import ru.endlesscode.mimic.internal.text
@@ -27,7 +28,7 @@ import ru.endlesscode.mimic.items.Items
  * /mimic items lookup [item] (alias: find)
  * ```
  */
-internal fun CommandBuilder.itemsSubcommand(items: Items) = literal("items") {
+internal fun CommandBuilder.itemsSubcommand(plugin: Plugin, items: Items) = literal("items") {
     executesAny(infoExecutor(items))
 
     // Show information about items
@@ -39,12 +40,12 @@ internal fun CommandBuilder.itemsSubcommand(items: Items) = literal("items") {
     literal("give") {
         argument(TARGET, ArgumentTypes.player()) {
             itemArgument(items) {
-                executesAny(giveExecutor(items))
+                executesAny(giveExecutor(plugin, items))
                 argument(AMOUNT, IntegerArgumentType.integer(1, 64)) {
                     suggestsStrings { listOf("1", "64") }
-                    executesAny(giveExecutor(items))
+                    executesAny(giveExecutor(plugin, items))
                     argument(PAYLOAD, StringArgumentType.greedyString()) {
-                        executesAny(giveExecutor(items))
+                        executesAny(giveExecutor(plugin, items))
                     }
                 }
             }
@@ -124,25 +125,27 @@ private fun infoExecutor(items: Items): CommandAction<CommandSender> = { sender,
     sender.sendMessage(message)
 }
 
-private fun giveExecutor(items: Items): CommandAction<CommandSender> = { sender, context ->
+private fun giveExecutor(plugin: Plugin, items: Items): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayer(TARGET)
     val itemId = context.requireId(ITEM, items::lookupItem)
     val amount = context.getArgumentOrNull<Int>(AMOUNT) ?: 1
     val payload = context.getArgumentOrNull<String>(PAYLOAD)
 
-    val itemStack = items.createItem(itemId, amount, target, payload) ?: run {
-        val payloadHint = if (payload != null) " The payload '$payload' may be invalid, see the console." else ""
-        throw commandError("Can't create item '${itemId.asString()}'.$payloadHint")
-    }
-    val givenAmount = itemStack.amount // addItem may change the amount of the passed stack
-    target.giveItem(itemStack)
-    sender.sendMessage(successText {
-        append("Gave $givenAmount ")
-        appendId(itemId.asString())
-        append(" to ${target.name}.")
-    })
-    if (givenAmount < amount) {
-        sender.sendMessage(warningText("Requested $amount, but only $givenAmount can be given at once."))
+    plugin.runOnOwningThread(target, sender) {
+        val itemStack = items.createItem(itemId, amount, target, payload) ?: run {
+            val payloadHint = if (payload != null) " The payload '$payload' may be invalid, see the console." else ""
+            throw commandError("Can't create item '${itemId.asString()}'.$payloadHint")
+        }
+        val givenAmount = itemStack.amount // addItem may change the amount of the passed stack
+        target.giveItem(itemStack)
+        sender.sendMessage(successText {
+            append("Gave $givenAmount ")
+            appendId(itemId.asString())
+            append(" to ${target.name}.")
+        })
+        if (givenAmount < amount) {
+            sender.sendMessage(warningText("Requested $amount, but only $givenAmount can be given at once."))
+        }
     }
 }
 

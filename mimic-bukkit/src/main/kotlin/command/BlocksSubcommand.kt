@@ -15,6 +15,7 @@ import org.bukkit.block.Block
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.blocks.Blocks
 import ru.endlesscode.mimic.blocks.DropsConsumer
 import ru.endlesscode.mimic.internal.append
@@ -33,7 +34,7 @@ import ru.endlesscode.mimic.internal.text
  * ```
  */
 @Suppress("UnstableApiUsage")
-internal fun CommandBuilder.blocksSubcommand(blocks: Blocks) = literal("blocks") {
+internal fun CommandBuilder.blocksSubcommand(plugin: Plugin, blocks: Blocks) = literal("blocks") {
     executesAny(infoExecutor(blocks))
 
     // Show information about blocks
@@ -45,10 +46,10 @@ internal fun CommandBuilder.blocksSubcommand(blocks: Blocks) = literal("blocks")
     literal("give") {
         argument(TARGET, ArgumentTypes.player()) {
             blockArgument(blocks) {
-                executesAny(giveExecutor(blocks))
+                executesAny(giveExecutor(plugin, blocks))
                 argument(AMOUNT, IntegerArgumentType.integer(1, 64)) {
                     suggestsStrings { listOf("1", "64") }
-                    executesAny(giveExecutor(blocks))
+                    executesAny(giveExecutor(plugin, blocks))
                 }
             }
         }
@@ -58,9 +59,9 @@ internal fun CommandBuilder.blocksSubcommand(blocks: Blocks) = literal("blocks")
     literal("set") {
         argument(LOCATION, ArgumentTypes.blockPosition()) {
             blockArgument(blocks) {
-                executesAny(setExecutor(blocks))
+                executesAny(setExecutor(plugin, blocks))
                 argument(STATE, StringArgumentType.greedyString()) {
-                    executesAny(setExecutor(blocks))
+                    executesAny(setExecutor(plugin, blocks))
                 }
             }
         }
@@ -70,13 +71,13 @@ internal fun CommandBuilder.blocksSubcommand(blocks: Blocks) = literal("blocks")
     literal("break") {
         executesPlayer { sender, _ ->
             val targetBlock = sender.requireTargetBlock()
-            breakBlock(blocks, sender, targetBlock.location, sender.inventory.itemInMainHand)
+            breakBlock(plugin, blocks, sender, targetBlock.location, sender.inventory.itemInMainHand)
         }
         argument(LOCATION, ArgumentTypes.blockPosition()) {
             executesAny { sender, context ->
                 // Non-player senders break the block without a tool
                 val tool = (sender as? Player)?.inventory?.itemInMainHand
-                breakBlock(blocks, sender, context.getBlockLocation(LOCATION), tool)
+                breakBlock(plugin, blocks, sender, context.getBlockLocation(LOCATION), tool)
             }
         }
     }
@@ -153,48 +154,52 @@ private fun infoExecutor(blocks: Blocks): CommandAction<CommandSender> = { sende
     sender.sendMessage(message)
 }
 
-private fun giveExecutor(blocks: Blocks): CommandAction<CommandSender> = { sender, context ->
+private fun giveExecutor(plugin: Plugin, blocks: Blocks): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayer(TARGET)
     val blockId = context.requireId(BLOCK, blocks::lookupBlock)
     val amount = context.getArgumentOrNull<Int>(AMOUNT) ?: 1
 
-    val itemStack = blocks.createBlockItem(blockId, amount)
-        ?: throw commandError("Block '${blockId.asString()}' has no item.")
-    val givenAmount = itemStack.amount // addItem may change the amount of the passed stack
-    target.giveItem(itemStack)
-    sender.sendMessage(successText {
-        append("Gave $givenAmount of item placing ")
-        appendId(blockId.asString())
-        append(" to ${target.name}.")
-    })
-    if (givenAmount < amount) {
-        sender.sendMessage(warningText("Requested $amount, but only $givenAmount can be given at once."))
+    plugin.runOnOwningThread(target, sender) {
+        val itemStack = blocks.createBlockItem(blockId, amount)
+            ?: throw commandError("Block '${blockId.asString()}' has no item.")
+        val givenAmount = itemStack.amount // addItem may change the amount of the passed stack
+        target.giveItem(itemStack)
+        sender.sendMessage(successText {
+            append("Gave $givenAmount of item placing ")
+            appendId(blockId.asString())
+            append(" to ${target.name}.")
+        })
+        if (givenAmount < amount) {
+            sender.sendMessage(warningText("Requested $amount, but only $givenAmount can be given at once."))
+        }
     }
 }
 
-private fun setExecutor(blocks: Blocks): CommandAction<CommandSender> = { sender, context ->
+private fun setExecutor(plugin: Plugin, blocks: Blocks): CommandAction<CommandSender> = { sender, context ->
     val location = context.getBlockLocation(LOCATION)
     val blockId = context.requireId(BLOCK, blocks::lookupBlock)
     val state = context.getArgumentOrNull<String>(STATE)
 
-    val target = location.block
-    val position = location.toPosition()
-    // Replace existing block like vanilla /setblock does: break it without drops and set the new one
-    val isReplaced = !target.isEmpty
-    if (isReplaced && !blocks.breakBlock(target, tool = null, DropsConsumer.disappear())) {
-        throw commandError("Can't remove the block at $position to set '${blockId.asString()}'.")
-    }
-    if (!blocks.setBlock(target, blockId, state)) {
-        val prefix = if (isReplaced) "Removed the existing block, but failed" else "Failed"
-        val stateHint = if (state != null) " The state '$state' may be invalid, see the console." else ""
-        throw commandError("$prefix to set '${blockId.asString()}' at $position.$stateHint")
-    }
+    plugin.runOnOwningThread(location, sender) {
+        val target = location.block
+        val position = location.toPosition()
+        // Replace existing block like vanilla /setblock does: break it without drops and set the new one
+        val isReplaced = !target.isEmpty
+        if (isReplaced && !blocks.breakBlock(target, tool = null, DropsConsumer.disappear())) {
+            throw commandError("Can't remove the block at $position to set '${blockId.asString()}'.")
+        }
+        if (!blocks.setBlock(target, blockId, state)) {
+            val prefix = if (isReplaced) "Removed the existing block, but failed" else "Failed"
+            val stateHint = if (state != null) " The state '$state' may be invalid, see the console." else ""
+            throw commandError("$prefix to set '${blockId.asString()}' at $position.$stateHint")
+        }
 
-    sender.sendMessage(successText {
-        append("Set ")
-        appendId(blockId.asString())
-        append(" at $position.")
-    })
+        sender.sendMessage(successText {
+            append("Set ")
+            appendId(blockId.asString())
+            append(" at $position.")
+        })
+    }
 }
 
 private fun compareTargetedBlock(blocks: Blocks, sender: Player, blockId: Key, suffix: String = "") {
@@ -209,22 +214,30 @@ private fun compareTargetedBlock(blocks: Blocks, sender: Player, blockId: Key, s
     })
 }
 
-private fun breakBlock(blocks: Blocks, sender: CommandSender, location: Location, tool: ItemStack?) {
-    val position = location.toPosition()
-    // Get ID before breaking as the block is gone after it
-    val blockId = blocks.getBlockId(location.block)
-    if (!blocks.breakBlock(location.block, tool)) {
-        throw commandError("Can't break block at $position.")
-    }
-    sender.sendMessage(successText {
-        append("Broke ")
-        if (blockId != null) {
-            appendId(blockId.asString())
-        } else {
-            append("block")
+private fun breakBlock(
+    plugin: Plugin,
+    blocks: Blocks,
+    sender: CommandSender,
+    location: Location,
+    tool: ItemStack?,
+) {
+    plugin.runOnOwningThread(location, sender) {
+        val position = location.toPosition()
+        // Get ID before breaking as the block is gone after it
+        val blockId = blocks.getBlockId(location.block)
+        if (!blocks.breakBlock(location.block, tool)) {
+            throw commandError("Can't break block at $position.")
         }
-        append(" at $position.")
-    })
+        sender.sendMessage(successText {
+            append("Broke ")
+            if (blockId != null) {
+                appendId(blockId.asString())
+            } else {
+                append("block")
+            }
+            append(" at $position.")
+        })
+    }
 }
 
 private fun Player.requireTargetBlock(): Block =

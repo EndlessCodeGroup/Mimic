@@ -15,6 +15,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.impl.mimic.getPrimaryLevelProviderId
 import ru.endlesscode.mimic.internal.append
@@ -34,30 +35,30 @@ import ru.endlesscode.mimic.level.Levels
  * /mimic levels lookup [track]
  * ```
  */
-internal fun CommandBuilder.levelsSubcommand(mimic: Mimic) = literal("levels") {
+internal fun CommandBuilder.levelsSubcommand(plugin: Plugin, mimic: Mimic) = literal("levels") {
     val levels = mimic.levels
-    executesPlayer(infoCommandExecutor(mimic))
+    executesPlayer(infoCommandExecutor(plugin, mimic))
 
     // Show player's tracks
     literal("info") {
-        executesPlayer(infoCommandExecutor(mimic))
+        executesPlayer(infoCommandExecutor(plugin, mimic))
         argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoCommandExecutor(mimic))
+            executesAny(infoCommandExecutor(plugin, mimic))
         }
     }
 
     // Set level, resetting exp within the level
-    changeSubcommand("set", levels, LEVEL, IntegerArgumentType.integer(0)) { player, trackId, context ->
+    changeSubcommand(plugin, "set", levels, LEVEL, IntegerArgumentType.integer(0)) { player, trackId, context ->
         levels.setLevel(player, trackId, context.getArgument<Int>(LEVEL))
     }
 
     // Give exp
-    changeSubcommand("give", levels, EXP, DoubleArgumentType.doubleArg(0.0)) { player, trackId, context ->
+    changeSubcommand(plugin, "give", levels, EXP, DoubleArgumentType.doubleArg(0.0)) { player, trackId, context ->
         levels.giveExp(player, trackId, context.getArgument<Double>(EXP))
     }
 
     // Take exp, lowering level if needed
-    changeSubcommand("take", levels, EXP, DoubleArgumentType.doubleArg(0.0)) { player, trackId, context ->
+    changeSubcommand(plugin, "take", levels, EXP, DoubleArgumentType.doubleArg(0.0)) { player, trackId, context ->
         levels.takeExp(player, trackId, context.getArgument<Double>(EXP))
     }
 
@@ -70,6 +71,7 @@ private typealias LevelChange = (player: Player, trackId: Key, context: CommandC
 
 /** Adds `/mimic levels [name] [track] [amount] (player)` applying the [change]. */
 private fun <T : Any> CommandBuilder.changeSubcommand(
+    plugin: Plugin,
     name: String,
     levels: Levels,
     amountName: String,
@@ -79,9 +81,9 @@ private fun <T : Any> CommandBuilder.changeSubcommand(
     idArgument(TRACK) {
         suggestsTrackIds(levels)
         argument(amountName, amountType) {
-            executesPlayer(changeCommandExecutor(levels, change))
+            executesPlayer(changeCommandExecutor(plugin, levels, change))
             argument(TARGET, ArgumentTypes.player()) {
-                executesAny(changeCommandExecutor(levels, change))
+                executesAny(changeCommandExecutor(plugin, levels, change))
             }
         }
     }
@@ -100,59 +102,67 @@ private fun trackHints(levels: Levels, sender: CommandSender): List<SuggestionHi
             namespaceHints(levels.trackIds()) { "Tracks from $it" }
 }
 
-private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
+private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val levels = mimic.levels
-    val primaryTrack = levels.getPrimaryTrack(target)
-    val tracks = levels.getTracks(target)
+    plugin.runOnOwningThread(target, sender) {
+        val levels = mimic.levels
+        val primaryTrack = levels.getPrimaryTrack(target)
+        val tracks = levels.getTracks(target)
 
-    val otherTracks = tracks.filter { it != primaryTrack }
+        val otherTracks = tracks.filter { it != primaryTrack }
 
-    val message = text {
-        appendHeader("Mimic Levels")
-        appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId() ?: "none")
-        appendKey("${target.name}'s primary track: ")
-        if (primaryTrack == null) appendValue("none") else appendTrack(levels, target, primaryTrack)
-        appendLine()
-        if (otherTracks.isNotEmpty()) {
-            appendKey("Other tracks:")
+        val message = text {
+            appendHeader("Mimic Levels")
+            appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId() ?: "none")
+            appendKey("${target.name}'s primary track: ")
+            if (primaryTrack == null) appendValue("none") else appendTrack(levels, target, primaryTrack)
             appendLine()
-        }
-        for ((namespace, namespaceTracks) in otherTracks.groupBy { it.key().namespace() }) {
-            appendValue("  $namespace")
-            appendLine()
-            for (track in namespaceTracks) {
-                append("    ")
-                appendTrack(levels, target, track)
+            if (otherTracks.isNotEmpty()) {
+                appendKey("Other tracks:")
                 appendLine()
             }
+            for ((namespace, namespaceTracks) in otherTracks.groupBy { it.key().namespace() }) {
+                appendValue("  $namespace")
+                appendLine()
+                for (track in namespaceTracks) {
+                    append("    ")
+                    appendTrack(levels, target, track)
+                    appendLine()
+                }
+            }
+            appendCommands(
+                suggestedCommand("set", "/mimic levels set [track] [level] (player)", "Set level, resetting exp within the level"),
+                suggestedCommand("give", "/mimic levels give [track] [exp] (player)", "Give exp points"),
+                suggestedCommand("take", "/mimic levels take [track] [exp] (player)", "Take exp points, lowering level if needed"),
+                suggestedCommand("lookup", "/mimic levels lookup [track]", "Look up a track ID by a value from a config"),
+                suggestedCommand("info", "/mimic levels info (player)", "Show player's tracks"),
+            )
         }
-        appendCommands(
-            suggestedCommand("set", "/mimic levels set [track] [level] (player)", "Set level, resetting exp within the level"),
-            suggestedCommand("give", "/mimic levels give [track] [exp] (player)", "Give exp points"),
-            suggestedCommand("take", "/mimic levels take [track] [exp] (player)", "Take exp points, lowering level if needed"),
-            suggestedCommand("lookup", "/mimic levels lookup [track]", "Look up a track ID by a value from a config"),
-            suggestedCommand("info", "/mimic levels info (player)", "Show player's tracks"),
-        )
+        sender.sendMessage(message)
     }
-    sender.sendMessage(message)
 }
 
-private fun changeCommandExecutor(levels: Levels, change: LevelChange): CommandAction<CommandSender> = { sender, context ->
+private fun changeCommandExecutor(
+    plugin: Plugin,
+    levels: Levels,
+    change: LevelChange,
+): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
     val trackId = context.requireId(TRACK, levels::lookupTrack)
-    if (levels.getProgress(target, trackId) == null) {
-        throw commandError("${target.name} doesn't have track '${trackId.asString()}', or their data isn't loaded.")
-    }
-    if (!change(target, trackId, context)) throw commandError("Track '${trackId.asString()}' doesn't support this change.")
+    plugin.runOnOwningThread(target, sender) {
+        if (levels.getProgress(target, trackId) == null) {
+            throw commandError("${target.name} doesn't have track '${trackId.asString()}', or their data isn't loaded.")
+        }
+        if (!change(target, trackId, context)) throw commandError("Track '${trackId.asString()}' doesn't support this change.")
 
-    val newProgress = levels.getProgress(target, trackId)
-    sender.sendMessage(successText {
-        append("New ${target.name}'s progress on ")
-        appendId(trackId.asString())
-        append(": ")
-        if (newProgress == null) append("unknown") else appendProgress(newProgress)
-    })
+        val newProgress = levels.getProgress(target, trackId)
+        sender.sendMessage(successText {
+            append("New ${target.name}'s progress on ")
+            appendId(trackId.asString())
+            append(": ")
+            if (newProgress == null) append("unknown") else appendProgress(newProgress)
+        })
+    }
 }
 
 /** Appends the track name with its ID on hover, and the [player]'s progress on it. */

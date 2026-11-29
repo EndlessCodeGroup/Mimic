@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendLine
@@ -31,20 +32,20 @@ import ru.endlesscode.mimic.resources.Resources
  * /mimic resources lookup [resource]
  * ```
  */
-internal fun CommandBuilder.resourcesSubcommand(mimic: Mimic) = literal("resources") {
+internal fun CommandBuilder.resourcesSubcommand(plugin: Plugin, mimic: Mimic) = literal("resources") {
     val resources = mimic.resources
-    executesPlayer(infoCommandExecutor(mimic))
+    executesPlayer(infoCommandExecutor(plugin, mimic))
 
     // Show player's resources
     literal("info") {
-        executesPlayer(infoCommandExecutor(mimic))
+        executesPlayer(infoCommandExecutor(plugin, mimic))
         argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoCommandExecutor(mimic))
+            executesAny(infoCommandExecutor(plugin, mimic))
         }
     }
 
     // Take the amount, or nothing if the player has less
-    changeSubcommand("take", resources) { player, resourceId, amount ->
+    changeSubcommand(plugin, "take", resources) { player, resourceId, amount ->
         if (!resources.has(player, resourceId, amount)) {
             throw commandError("${player.name} has less than ${formatNumber(amount)} of '${resourceId.asString()}'.")
         }
@@ -52,10 +53,10 @@ internal fun CommandBuilder.resourcesSubcommand(mimic: Mimic) = literal("resourc
     }
 
     // Give the amount, up to the maximum
-    changeSubcommand("give", resources, change = resources::give)
+    changeSubcommand(plugin, "give", resources, change = resources::give)
 
     // Set the amount, between 0 and the maximum
-    changeSubcommand("set", resources, allowMax = true, change = resources::set)
+    changeSubcommand(plugin, "set", resources, allowMax = true, change = resources::set)
 
     // Look up a resource ID by a value from a config
     lookupLiteral("lookup", RESOURCE, resources::lookupResource) { suggestsResourceIds(resources) }
@@ -69,6 +70,7 @@ private typealias ResourceChange = (player: Player, resourceId: Key, amount: Dou
  * With [allowMax], `max` can be used instead of the amount.
  */
 private fun CommandBuilder.changeSubcommand(
+    plugin: Plugin,
     name: String,
     resources: Resources,
     allowMax: Boolean = false,
@@ -77,9 +79,9 @@ private fun CommandBuilder.changeSubcommand(
     idArgument(RESOURCE) {
         suggestsResourceIds(resources)
         argument(AMOUNT, DoubleArgumentType.doubleArg(0.0)) {
-            executesChange(resources, change) { context, _ -> context.getArgument<Double>(AMOUNT) }
+            executesChange(plugin, resources, change) { context, _ -> context.getArgument<Double>(AMOUNT) }
         }
-        if (allowMax) literal(MAX) { executesChange(resources, change) { _, state -> state.max } }
+        if (allowMax) literal(MAX) { executesChange(plugin, resources, change) { _, state -> state.max } }
     }
 }
 
@@ -87,10 +89,15 @@ private fun CommandBuilder.changeSubcommand(
 private typealias AmountSource = (context: CommandContext<CommandSourceStack>, state: ResourceState) -> Double
 
 /** Adds the [change] execution for the sender and for the given player. */
-private fun CommandBuilder.executesChange(resources: Resources, change: ResourceChange, amount: AmountSource) {
-    executesPlayer(changeCommandExecutor(resources, change, amount))
+private fun CommandBuilder.executesChange(
+    plugin: Plugin,
+    resources: Resources,
+    change: ResourceChange,
+    amount: AmountSource,
+) {
+    executesPlayer(changeCommandExecutor(plugin, resources, change, amount))
     argument(TARGET, ArgumentTypes.player()) {
-        executesAny(changeCommandExecutor(resources, change, amount))
+        executesAny(changeCommandExecutor(plugin, resources, change, amount))
     }
 }
 
@@ -107,62 +114,67 @@ private fun resourceHints(resources: Resources, sender: CommandSender): List<Sug
     return listOfNotNull(primaryHint) + namespaceHints(resources.resourceIds()) { "Resources from $it" }
 }
 
-private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
+private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val resources = mimic.resources
-    val primaryResource = resources.getPrimaryResource(target)
-    val otherResources = resources.getAllResources().filter { it != primaryResource }
+    plugin.runOnOwningThread(target, sender) {
+        val resources = mimic.resources
+        val primaryResource = resources.getPrimaryResource(target)
+        val otherResources = resources.getAllResources().filter { it != primaryResource }
 
-    val message = text {
-        appendHeader("Mimic Resources")
-        appendProviderStat("Resource provider", primaryResource?.key()?.namespace() ?: "none")
-        appendKey("${target.name}'s primary resource: ")
-        if (primaryResource == null) appendValue("none") else appendResource(resources, target, primaryResource)
-        appendLine()
-        if (otherResources.isNotEmpty()) {
-            appendKey("Other resources:")
+        val message = text {
+            appendHeader("Mimic Resources")
+            appendProviderStat("Resource provider", primaryResource?.key()?.namespace() ?: "none")
+            appendKey("${target.name}'s primary resource: ")
+            if (primaryResource == null) appendValue("none") else appendResource(resources, target, primaryResource)
             appendLine()
-        }
-        for ((namespace, namespaceResources) in otherResources.groupBy { it.key().namespace() }) {
-            appendValue("  $namespace")
-            appendLine()
-            for (resource in namespaceResources) {
-                append("    ")
-                appendResource(resources, target, resource)
+            if (otherResources.isNotEmpty()) {
+                appendKey("Other resources:")
                 appendLine()
             }
+            for ((namespace, namespaceResources) in otherResources.groupBy { it.key().namespace() }) {
+                appendValue("  $namespace")
+                appendLine()
+                for (resource in namespaceResources) {
+                    append("    ")
+                    appendResource(resources, target, resource)
+                    appendLine()
+                }
+            }
+            appendCommands(
+                suggestedCommand("take", "/mimic resources take [resource] [amount] (player)", "Take the amount, or nothing if the player has less"),
+                suggestedCommand("give", "/mimic resources give [resource] [amount] (player)", "Give the amount, up to the maximum"),
+                suggestedCommand("set", "/mimic resources set [resource] [amount]|max (player)", "Set the amount, between 0 and the maximum"),
+                suggestedCommand("lookup", "/mimic resources lookup [resource]", "Look up a resource ID by a value from a config"),
+                suggestedCommand("info", "/mimic resources info (player)", "Show player's resources"),
+            )
         }
-        appendCommands(
-            suggestedCommand("take", "/mimic resources take [resource] [amount] (player)", "Take the amount, or nothing if the player has less"),
-            suggestedCommand("give", "/mimic resources give [resource] [amount] (player)", "Give the amount, up to the maximum"),
-            suggestedCommand("set", "/mimic resources set [resource] [amount]|max (player)", "Set the amount, between 0 and the maximum"),
-            suggestedCommand("lookup", "/mimic resources lookup [resource]", "Look up a resource ID by a value from a config"),
-            suggestedCommand("info", "/mimic resources info (player)", "Show player's resources"),
-        )
+        sender.sendMessage(message)
     }
-    sender.sendMessage(message)
 }
 
 private fun changeCommandExecutor(
+    plugin: Plugin,
     resources: Resources,
     change: ResourceChange,
     amount: AmountSource,
 ): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
     val resourceId = context.requireId(RESOURCE, resources::lookupResource)
-    val state = resources.getState(target, resourceId)
-        ?: throw commandError("${target.name} doesn't have resource '${resourceId.asString()}', or their data isn't loaded.")
-    if (!change(target, resourceId, amount(context, state))) {
-        throw commandError("Resource '${resourceId.asString()}' wasn't changed: the plugin doesn't support it or cancelled it.")
-    }
+    plugin.runOnOwningThread(target, sender) {
+        val state = resources.getState(target, resourceId)
+            ?: throw commandError("${target.name} doesn't have resource '${resourceId.asString()}', or their data isn't loaded.")
+        if (!change(target, resourceId, amount(context, state))) {
+            throw commandError("Resource '${resourceId.asString()}' wasn't changed: the plugin doesn't support it or cancelled it.")
+        }
 
-    val newState = resources.getState(target, resourceId)
-    sender.sendMessage(successText {
-        append("New ${target.name}'s amount of ")
-        appendId(resourceId.asString())
-        append(": ")
-        if (newState == null) append("unknown") else appendState(newState)
-    })
+        val newState = resources.getState(target, resourceId)
+        sender.sendMessage(successText {
+            append("New ${target.name}'s amount of ")
+            appendId(resourceId.asString())
+            append(": ")
+            if (newState == null) append("unknown") else appendState(newState)
+        })
+    }
 }
 
 /** Appends the resource name with its ID on hover, and the [player]'s amount of it. */

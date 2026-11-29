@@ -5,6 +5,7 @@ package ru.endlesscode.mimic.command
 
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import org.bukkit.command.CommandSender
+import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.ExperimentalMimicApi
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.internal.text
@@ -15,37 +16,39 @@ import ru.endlesscode.mimic.internal.text
  * /mimic inventory (info) (player)
  * ```
  */
-internal fun CommandBuilder.inventorySubcommand(mimic: Mimic) = literal("inventory") {
-    executesPlayer(infoExecutor(mimic))
+internal fun CommandBuilder.inventorySubcommand(plugin: Plugin, mimic: Mimic) = literal("inventory") {
+    executesPlayer(infoExecutor(plugin, mimic))
 
     // Show information about player's inventory provider
     literal("info") {
-        executesPlayer(infoExecutor(mimic))
+        executesPlayer(infoExecutor(plugin, mimic))
         argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoExecutor(mimic))
+            executesAny(infoExecutor(plugin, mimic))
         }
     }
 }
 
 @OptIn(ExperimentalMimicApi::class)
-private fun infoExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
+private fun infoExecutor(plugin: Plugin, mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val provider = mimic.getPlayerInventoryProvider()
-    val inventory = provider.getSystem(target)
+    plugin.runOnOwningThread(target, sender) {
+        val provider = mimic.getPlayerInventoryProvider()
+        val inventory = provider.getSystem(target)
 
-    val message = text {
-        appendHeader("Mimic Inventory")
-        appendProviderStat("Inventory provider", provider.id)
-        appendStats(
-            "Count of Equipped" to inventory.equippedItems.size.toString(),
-            "Count of Stored" to inventory.storedItems.size.toString(),
-            "Total Count" to inventory.items.size.toString(),
-        )
-        appendCommands(
-            suggestedCommand("info", "/mimic inventory info (player)", "Show information about player's inventory provider"),
-        )
+        val message = text {
+            appendHeader("Mimic Inventory")
+            appendProviderStat("Inventory provider", provider.id)
+            appendStats(
+                "Count of Equipped" to inventory.equippedItems.size.toString(),
+                "Count of Stored" to inventory.storedItems.size.toString(),
+                "Total Count" to inventory.items.size.toString(),
+            )
+            appendCommands(
+                suggestedCommand("info", "/mimic inventory info (player)", "Show information about player's inventory provider"),
+            )
+        }
+        sender.sendMessage(message)
     }
-    sender.sendMessage(message)
 }
 
 private const val TARGET = "target"

@@ -10,6 +10,7 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
+import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.classes.CharacterClass
 import ru.endlesscode.mimic.classes.Classes
@@ -28,24 +29,24 @@ import ru.endlesscode.mimic.internal.text
  * /mimic classes lookup slot [slot]
  * ```
  */
-internal fun CommandBuilder.classesSubcommand(mimic: Mimic) = literal("classes") {
+internal fun CommandBuilder.classesSubcommand(plugin: Plugin, mimic: Mimic) = literal("classes") {
     val classes = mimic.classes
-    executesPlayer(infoCommandExecutor(mimic))
+    executesPlayer(infoCommandExecutor(plugin, mimic))
 
     // Show player's classes
     literal("info") {
-        executesPlayer(infoCommandExecutor(mimic))
+        executesPlayer(infoCommandExecutor(plugin, mimic))
         argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoCommandExecutor(mimic))
+            executesAny(infoCommandExecutor(plugin, mimic))
         }
     }
 
     // Check that player has the class or any of its subclasses
     literal("check") {
         classArgument(classes) {
-            executesPlayer(checkCommandExecutor(classes))
+            executesPlayer(checkCommandExecutor(plugin, classes))
             argument(TARGET, ArgumentTypes.player()) {
-                executesAny(checkCommandExecutor(classes))
+                executesAny(checkCommandExecutor(plugin, classes))
             }
         }
     }
@@ -54,12 +55,12 @@ internal fun CommandBuilder.classesSubcommand(mimic: Mimic) = literal("classes")
     // The slot goes after the player, so their suggestions don't mix.
     literal("set") {
         classArgument(classes) {
-            executesPlayer(setCommandExecutor(classes))
+            executesPlayer(setCommandExecutor(plugin, classes))
             argument(TARGET, ArgumentTypes.player()) {
-                executesAny(setCommandExecutor(classes))
+                executesAny(setCommandExecutor(plugin, classes))
                 idArgument(SLOT) {
                     suggestsSlotIds { context -> classes.slotIdsFor(context) }
-                    executesAny(setCommandExecutor(classes))
+                    executesAny(setCommandExecutor(plugin, classes))
                 }
             }
         }
@@ -98,52 +99,54 @@ private fun Classes.slotIdsFor(context: CommandContext<CommandSourceStack>): Lis
     return slotIds().filter { it.startsWith("$namespace:") }
 }
 
-private fun infoCommandExecutor(mimic: Mimic): CommandAction<CommandSender> = info@{ sender, context ->
+private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
-    val providerId = mimic.getPrimaryClassProviderId()
-    if (providerId == null) {
-        sender.sendMessage(text {
-            appendHeader("Mimic Classes")
-            append("No class plugins found, so there are no classes.", SECONDARY_COLOR)
-        })
-        return@info
-    }
-
-    val classes = mimic.classes
-    val primaryClass = classes.getPrimaryClass(target)
-    val otherClasses = classes.getClasses(target).filterValues { it != primaryClass }
-    val slotNames = classes.getAllSlots().associate { it.key() to it.name() }
-
-    val message = text {
-        appendHeader("Mimic Classes")
-        appendProviderStat("Class provider", providerId)
-        appendKey("${target.name}'s primary class: ")
-        if (primaryClass == null) appendValue("none") else appendClass(primaryClass)
-        appendLine()
-        if (otherClasses.isNotEmpty()) {
-            appendKey("Other classes:")
-            appendLine()
+    plugin.runOnOwningThread(target, sender) {
+        val providerId = mimic.getPrimaryClassProviderId()
+        if (providerId == null) {
+            sender.sendMessage(text {
+                appendHeader("Mimic Classes")
+                append("No class plugins found, so there are no classes.", SECONDARY_COLOR)
+            })
+            return@runOnOwningThread
         }
-        for ((namespace, namespaceClasses) in otherClasses.entries.groupBy { it.key.namespace() }) {
-            appendValue("  $namespace")
+
+        val classes = mimic.classes
+        val primaryClass = classes.getPrimaryClass(target)
+        val otherClasses = classes.getClasses(target).filterValues { it != primaryClass }
+        val slotNames = classes.getAllSlots().associate { it.key() to it.name() }
+
+        val message = text {
+            appendHeader("Mimic Classes")
+            appendProviderStat("Class provider", providerId)
+            appendKey("${target.name}'s primary class: ")
+            if (primaryClass == null) appendValue("none") else appendClass(primaryClass)
             appendLine()
-            for ((slotId, playerClass) in namespaceClasses) {
-                append("    ")
-                appendNamedId(slotNames[slotId] ?: Component.text(slotId.value()), slotId.asString())
-                append(": ")
-                appendClass(playerClass)
+            if (otherClasses.isNotEmpty()) {
+                appendKey("Other classes:")
                 appendLine()
             }
+            for ((namespace, namespaceClasses) in otherClasses.entries.groupBy { it.key.namespace() }) {
+                appendValue("  $namespace")
+                appendLine()
+                for ((slotId, playerClass) in namespaceClasses) {
+                    append("    ")
+                    appendNamedId(slotNames[slotId] ?: Component.text(slotId.value()), slotId.asString())
+                    append(": ")
+                    appendClass(playerClass)
+                    appendLine()
+                }
+            }
+            appendCommands(
+                suggestedCommand("check", "/mimic classes check [class] (player)", "Check that player has the class or any of its subclasses"),
+                suggestedCommand("set", "/mimic classes set [class] (player) (slot)", "Set the class, in the given slot or in the slot chosen by the plugin"),
+                suggestedCommand("lookup class", "/mimic classes lookup class [class]", "Look up a class ID by a value from a config"),
+                suggestedCommand("lookup slot", "/mimic classes lookup slot [slot]", "Look up a slot ID by a value from a config"),
+                suggestedCommand("info", "/mimic classes info (player)", "Show player's classes"),
+            )
         }
-        appendCommands(
-            suggestedCommand("check", "/mimic classes check [class] (player)", "Check that player has the class or any of its subclasses"),
-            suggestedCommand("set", "/mimic classes set [class] (player) (slot)", "Set the class, in the given slot or in the slot chosen by the plugin"),
-            suggestedCommand("lookup class", "/mimic classes lookup class [class]", "Look up a class ID by a value from a config"),
-            suggestedCommand("lookup slot", "/mimic classes lookup slot [slot]", "Look up a slot ID by a value from a config"),
-            suggestedCommand("info", "/mimic classes info (player)", "Show player's classes"),
-        )
+        sender.sendMessage(message)
     }
-    sender.sendMessage(message)
 }
 
 /** Appends the class name with its ID on hover, and the level track of the class if any. */
@@ -154,44 +157,48 @@ private fun TextComponent.Builder.appendClass(playerClass: CharacterClass) {
     appendId(levelTrack.asString())
 }
 
-private fun checkCommandExecutor(classes: Classes): CommandAction<CommandSender> = { sender, context ->
+private fun checkCommandExecutor(plugin: Plugin, classes: Classes): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
     val classId = classes.requireClassId(context.getArgument<String>(CLASS))
-    val hasClass = classes.hasClass(target, classId)
+    plugin.runOnOwningThread(target, sender) {
+        val hasClass = classes.hasClass(target, classId)
 
-    sender.sendMessage(successText {
-        append("${target.name} ")
-        appendVerdict(hasClass, "has", "doesn't have")
-        append(" class ")
-        appendId(classId.asString())
-        append(" or its subclass.")
-    })
+        sender.sendMessage(successText {
+            append("${target.name} ")
+            appendVerdict(hasClass, "has", "doesn't have")
+            append(" class ")
+            appendId(classId.asString())
+            append(" or its subclass.")
+        })
+    }
 }
 
-private fun setCommandExecutor(classes: Classes): CommandAction<CommandSender> = { sender, context ->
+private fun setCommandExecutor(plugin: Plugin, classes: Classes): CommandAction<CommandSender> = { sender, context ->
     val target = context.getPlayerOrSender(TARGET, sender)
     val classId = classes.requireClassId(context.getArgument<String>(CLASS))
     val slotId = context.getArgumentOrNull<String>(SLOT)?.let { classes.requireSlotId(it, classId) }
 
-    val isRequested = if (slotId == null) {
-        classes.setClass(target, classId)
-    } else {
-        classes.setClass(target, classId, slotId)
-    }
-    if (!isRequested) {
-        // A class that isn't listed may be unknown, because lookup can't check it
-        val unknownReason = if (classes.hasListedClasses(classId.namespace())) "" else "the class or the slot is unknown, "
-        throw commandError(
-            "Can't set class '${classId.asString()}' for ${target.name}: the plugin doesn't support it, " +
-                "${unknownReason}or the player's data isn't loaded."
-        )
-    }
+    plugin.runOnOwningThread(target, sender) {
+        val isRequested = if (slotId == null) {
+            classes.setClass(target, classId)
+        } else {
+            classes.setClass(target, classId, slotId)
+        }
+        if (!isRequested) {
+            // A class that isn't listed may be unknown, because lookup can't check it
+            val unknownReason = if (classes.hasListedClasses(classId.namespace())) "" else "the class or the slot is unknown, "
+            throw commandError(
+                "Can't set class '${classId.asString()}' for ${target.name}: the plugin doesn't support it, " +
+                    "${unknownReason}or the player's data isn't loaded."
+            )
+        }
 
-    sender.sendMessage(successText {
-        append("Requested class ")
-        appendId(classId.asString())
-        append(" for ${target.name}.")
-    })
+        sender.sendMessage(successText {
+            append("Requested class ")
+            appendId(classId.asString())
+            append(" for ${target.name}.")
+        })
+    }
 }
 
 private const val TARGET = "target"

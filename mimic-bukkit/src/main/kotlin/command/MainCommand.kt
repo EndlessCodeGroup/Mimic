@@ -6,6 +6,7 @@ package ru.endlesscode.mimic.command
 import io.papermc.paper.command.brigadier.Commands
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import org.bukkit.command.CommandSender
+import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.java.JavaPlugin
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.config.MimicConfig
@@ -20,12 +21,13 @@ internal fun JavaPlugin.registerCommand(
     config: MimicConfig,
 ) {
     lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
-        val command = buildCommand(mimic, config, pluginFullName = pluginMeta.displayName)
+        val command = buildCommand(this, mimic, config, pluginFullName = pluginMeta.displayName)
         event.registrar().register(command, COMMAND_INFO_DESCRIPTION)
     }
 }
 
 private fun buildCommand(
+    plugin: Plugin,
     mimic: Mimic,
     config: MimicConfig,
     pluginFullName: String,
@@ -34,12 +36,12 @@ private fun buildCommand(
     executesAny(infoExecutor(pluginFullName))
 
     configSubcommand(mimic, config)
-    levelsSubcommand(mimic)
-    classesSubcommand(mimic)
-    resourcesSubcommand(mimic)
-    inventorySubcommand(mimic)
-    itemsSubcommand(mimic.items)
-    blocksSubcommand(mimic.blocks)
+    levelsSubcommand(plugin, mimic)
+    classesSubcommand(plugin, mimic)
+    resourcesSubcommand(plugin, mimic)
+    inventorySubcommand(plugin, mimic)
+    itemsSubcommand(plugin, mimic.items)
+    blocksSubcommand(plugin, mimic.blocks)
 }.build()
 
 private fun infoExecutor(pluginFullName: String): CommandAction<CommandSender> = { sender, _ ->

@@ -22,9 +22,11 @@ private val ID_COLOR = NamedTextColor.GREEN
 private val ACTION_COLOR = NamedTextColor.YELLOW
 internal val SECONDARY_COLOR = NamedTextColor.GRAY
 private val WARNING_COLOR = NamedTextColor.GOLD
+private val ERROR_COLOR = NamedTextColor.RED
 
 internal fun successText(text: String) = Component.text(text, VALUE_COLOR)
 internal fun warningText(text: String) = Component.text(text, WARNING_COLOR)
+internal fun errorText(text: String) = Component.text(text, ERROR_COLOR)
 
 /** Builds a message with the default success color. */
 internal fun successText(builder: TextComponent.Builder.() -> Unit): TextComponent = text {
