@@ -35,7 +35,6 @@ internal class OwningThreadTest : BukkitTestBase() {
     }
 
     init {
-        every { player.name } returns "Steve"
         every { player.scheduler } returns entityScheduler
         every { server.regionScheduler } returns regionScheduler
     }

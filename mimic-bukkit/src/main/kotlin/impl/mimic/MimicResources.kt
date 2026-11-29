@@ -12,6 +12,7 @@ import ru.endlesscode.mimic.ServiceEntry
 import ru.endlesscode.mimic.ServiceRegistry
 import ru.endlesscode.mimic.call
 import ru.endlesscode.mimic.impl.vanilla.MinecraftResourceProvider
+import ru.endlesscode.mimic.internal.checkOwningThread
 import ru.endlesscode.mimic.resources.Resource
 import ru.endlesscode.mimic.resources.ResourceProvider
 import ru.endlesscode.mimic.resources.ResourceState
@@ -65,7 +66,7 @@ internal class MimicResources(
 
     override fun take(player: Player, resourceId: Key, amount: Double): Boolean {
         requireValidAmount(amount)
-        return change(player, resourceId) { provider, state ->
+        return change("Resources.take", player, resourceId) { provider, state ->
             if (state.amount < amount) return false
             if (amount == 0.0) return true
             if (!provider.setAmount(player, resourceId, state.amount - amount)) return false
@@ -80,7 +81,7 @@ internal class MimicResources(
 
     override fun give(player: Player, resourceId: Key, amount: Double): Boolean {
         requireValidAmount(amount)
-        return change(player, resourceId) { provider, state ->
+        return change("Resources.give", player, resourceId) { provider, state ->
             // The amount may already be above the maximum, then giving must not lower it
             val newAmount = (state.amount + amount).coerceAtMost(state.max)
             newAmount <= state.amount || provider.setAmount(player, resourceId, newAmount)
@@ -89,17 +90,19 @@ internal class MimicResources(
 
     override fun set(player: Player, resourceId: Key, amount: Double): Boolean {
         require(amount.isFinite()) { "'amount' should be finite, but it was $amount" }
-        return change(player, resourceId) { provider, state ->
+        return change("Resources.set", player, resourceId) { provider, state ->
             provider.setAmount(player, resourceId, amount.coerceIn(0.0, state.max))
         }
     }
 
     /** Runs the [block] with the provider of the resource and its current state, returns `false` if there is none. */
     private inline fun change(
+        method: String,
         player: Player,
         resourceId: Key,
         block: (provider: ResourceProviderEntry, state: ResourceState) -> Boolean,
     ): Boolean {
+        checkOwningThread(player, method)
         if (!player.isOnline) return false
         val provider = findProvider(resourceId) ?: return false
         val state = provider.state(player, resourceId) ?: return false

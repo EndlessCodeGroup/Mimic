@@ -8,7 +8,9 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.papermc.paper.ServerBuildInfo
 import org.bukkit.Bukkit
+import org.bukkit.Location
 import org.bukkit.Server
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.SimpleServicesManager
@@ -44,6 +46,7 @@ open class BukkitTestBase {
 
     private fun mockPlayer(): Player = mockk(relaxUnitFun = true) {
         every { uniqueId } returns UUID.randomUUID()
+        every { name } returns "Steve"
         every { isOnline } returns true
     }
 
@@ -58,6 +61,9 @@ open class BukkitTestBase {
             every { pluginManager } returns mockk(relaxUnitFun = true)
             every { servicesManager } returns SimpleServicesManager()
             every { isPrimaryThread } returns true
+            // The test thread owns everything, tests of thread checks override it for their player or block
+            every { isOwnedByCurrentRegion(any<Entity>()) } returns true
+            every { isOwnedByCurrentRegion(any<Location>()) } returns true
             every { logger } returns mockk(relaxUnitFun = true)
         }
 

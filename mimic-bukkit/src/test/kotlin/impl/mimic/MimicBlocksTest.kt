@@ -4,6 +4,7 @@
 package ru.endlesscode.mimic.impl.mimic
 
 import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -15,7 +16,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import net.kyori.adventure.key.Key
+import org.bukkit.Bukkit
 import org.bukkit.Material
+import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.ServicePriority.*
@@ -374,9 +377,47 @@ internal class MimicBlocksTest : BukkitTestBase() {
         result.foundId shouldBe expected?.let(Key::key)
     }
 
+    @Test
+    fun `when current thread doesn't own the block - methods taking it should throw until it does`() {
+        val server = Bukkit.getServer()
+        val blockWorld = mockk<World> { every { name } returns "world" }
+        val block = mockBlock(Material.STONE)
+        val blockLocation = block.location
+        every { block.x } returns 10
+        every { block.y } returns 64
+        every { block.z } returns -3
+        every { block.world } returns blockWorld
+        every { server.isOwnedByCurrentRegion(blockLocation) } returns false
+        val stone = Key.key("minecraft:stone")
+        val calls = listOf<Pair<String, () -> Any?>>(
+            "Blocks.getBlockId" to { blocks.getBlockId(block) },
+            "Blocks.isBlock" to { blocks.isBlock(block, stone) },
+            "Blocks.setBlock" to { blocks.setBlock(block, stone) },
+            "Blocks.breakBlock" to { blocks.breakBlock(block, tool = null, DropsConsumer.disappear()) },
+        )
+
+        assertSoftly {
+            for ((method, call) in calls) {
+                val error = shouldThrow<IllegalStateException> { call() }
+                error.message shouldBe "$method must be called on the thread owning the block at 10 64 -3 in the world 'world'."
+            }
+        }
+        verify(exactly = 0) {
+            block.type
+            block.isEmpty
+        }
+
+        every { server.isOwnedByCurrentRegion(blockLocation) } returns true
+        blocks.getBlockId(block) shouldBe stone
+        blocks.isBlock(block, stone).shouldBeTrue()
+        blocks.setBlock(block, stone).shouldBeFalse() // The block isn't empty
+        blocks.breakBlock(block, tool = null, DropsConsumer.disappear()).shouldBeTrue()
+    }
+
     private fun mockBlock(material: Material): Block = mockk(relaxUnitFun = true) {
         every { type } returns material
         every { isEmpty } returns (material == Material.AIR)
+        every { location } returns mockk()
     }
 }
 

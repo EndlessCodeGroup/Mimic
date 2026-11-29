@@ -115,6 +115,7 @@ public interface Resources {
      * @return `true` if the resource was taken, `false` if the player doesn't have enough, another plugin cancelled
      *   the change, it is unsupported, or the player's data isn't loaded.
      * @throws IllegalArgumentException if [amount] is negative or not finite.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun take(player: Player, resourceId: Key, amount: Double): Boolean
 
@@ -125,6 +126,7 @@ public interface Resources {
      * @return `true` if the change was requested, `false` if it is unsupported or the player's data isn't loaded.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
      * @throws IllegalArgumentException if [amount] is negative or not finite.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun give(player: Player, resourceId: Key, amount: Double): Boolean
 
@@ -134,6 +136,7 @@ public interface Resources {
      * @return `true` if the change was requested, `false` if it is unsupported or the player's data isn't loaded.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
      * @throws IllegalArgumentException if [amount] is not finite.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun set(player: Player, resourceId: Key, amount: Double): Boolean
 }

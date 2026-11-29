@@ -113,6 +113,7 @@ public interface Levels {
      *
      * @return `true` if the change was requested, `false` if it is unsupported or the player's data isn't loaded.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun setLevel(player: Player, trackId: Key, level: Int): Boolean
 
@@ -125,6 +126,7 @@ public interface Levels {
      * @return `true` if the change was requested, `false` if it is unsupported or the player's data isn't loaded.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
      * @throws IllegalArgumentException if [amount] is negative or not finite.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun giveExp(player: Player, trackId: Key, amount: Double): Boolean
 
@@ -135,6 +137,7 @@ public interface Levels {
      * @return `true` if the change was requested, `false` if it is unsupported or the player's data isn't loaded.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
      * @throws IllegalArgumentException if [amount] is negative or not finite.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun takeExp(player: Player, trackId: Key, amount: Double): Boolean
 }

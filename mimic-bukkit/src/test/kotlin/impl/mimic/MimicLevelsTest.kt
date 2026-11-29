@@ -3,17 +3,21 @@
 
 package ru.endlesscode.mimic.impl.mimic
 
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSingleElement
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
@@ -125,8 +129,34 @@ internal class MimicLevelsTest : BukkitTestBase() {
     }
 
     @Test
+    fun `when current thread doesn't own the player - changes should throw until it does`() {
+        val server = Bukkit.getServer()
+        every { server.isOwnedByCurrentRegion(player) } returns false
+        val changes = listOf(
+            "Levels.setLevel" to { levels.setLevel(player, key("skills:mining"), 10) },
+            "Levels.giveExp" to { levels.giveExp(player, key("skills:mining"), 5.0) },
+            "Levels.takeExp" to { levels.takeExp(player, key("skills:mining"), 5.0) },
+        )
+
+        assertSoftly {
+            for ((method, change) in changes) {
+                val error = shouldThrow<IllegalStateException> { change() }
+                error.message shouldBe "$method must be called on the thread owning the player 'Steve'."
+            }
+            levels.getProgress(player, key("skills:mining")).shouldNotBeNull()
+        }
+        skills.writes.shouldBeEmpty()
+
+        every { server.isOwnedByCurrentRegion(player) } returns true
+        for ((_, change) in changes) change().shouldBeTrue()
+        skills.writes shouldHaveSize 3
+    }
+
+    @Test
     fun `when player is offline - should not call providers`() {
         every { player.isOnline } returns false
+        // Offline players aren't changed, so any thread gets `false` for them
+        every { Bukkit.getServer().isOwnedByCurrentRegion(player) } returns false
 
         levels.getTracks(player).shouldBeEmpty()
         levels.getPrimaryTrack(player).shouldBeNull()

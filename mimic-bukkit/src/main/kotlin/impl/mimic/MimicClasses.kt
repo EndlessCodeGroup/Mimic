@@ -15,6 +15,7 @@ import ru.endlesscode.mimic.classes.CharacterClass
 import ru.endlesscode.mimic.classes.ClassProvider
 import ru.endlesscode.mimic.classes.ClassSlot
 import ru.endlesscode.mimic.classes.Classes
+import ru.endlesscode.mimic.internal.checkOwningThread
 
 internal typealias ClassProviderEntry = ServiceEntry<ClassProvider>
 
@@ -95,11 +96,13 @@ internal class MimicClasses(
     }
 
     override fun setClass(player: Player, classId: Key): Boolean {
+        checkOwningThread(player, "Classes.setClass")
         val provider = findProvider(classId) ?: return false
         return provider.setClass(player, classId, slotPath = null)
     }
 
     override fun setClass(player: Player, classId: Key, slotId: Key): Boolean {
+        checkOwningThread(player, "Classes.setClass")
         val provider = findProvider(classId)
         if (provider == null || provider.service.id != slotId.namespace()) {
             // The class can't be set, the slot is looked up only to warn about a slot ID without the namespace

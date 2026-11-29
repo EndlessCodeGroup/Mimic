@@ -87,10 +87,18 @@ public interface Blocks {
      */
     public fun lookupBlock(value: String): LookupResult
 
-    /** Returns ID of the [block] in the provider owning it, or `null` if no provider recognizes the block. */
+    /**
+     * Returns ID of the [block] in the provider owning it, or `null` if no provider recognizes the block.
+     *
+     * @throws IllegalStateException if the current thread doesn't own the [block].
+     */
     public fun getBlockId(block: Block): Key?
 
-    /** Returns `true` if the [block] has [blockId]. Same as `getBlockId(block) == blockId`. */
+    /**
+     * Returns `true` if the [block] has [blockId]. Same as `getBlockId(block) == blockId`.
+     *
+     * @throws IllegalStateException if the current thread doesn't own the [block].
+     */
     public fun isBlock(block: Block, blockId: Key): Boolean
 
     /**
@@ -111,7 +119,11 @@ public interface Blocks {
      */
     public fun createBlockItem(blockId: Key, amount: Int): ItemStack?
 
-    /** Sets the block with [blockId] in its default state in place of the empty [block]. */
+    /**
+     * Sets the block with [blockId] in its default state in place of the empty [block].
+     *
+     * @throws IllegalStateException if the current thread doesn't own the [block].
+     */
     public fun setBlock(block: Block, blockId: Key): Boolean = setBlock(block, blockId, state = null)
 
     /**
@@ -123,13 +135,22 @@ public interface Blocks {
      *   like `[facing=north]`. A blank state is the same as `null`: the default state.
      *   If the state is invalid, the block is not set and a warning is logged.
      * @return `false` if the [block] is not empty, the ID is unknown, the state is invalid, or the block can't be set.
+     * @throws IllegalStateException if the current thread doesn't own the [block].
      */
     public fun setBlock(block: Block, blockId: Key, state: String?): Boolean
 
-    /** Breaks the [block] and drops the same items on the ground as for a suitable tool without enchantments. */
+    /**
+     * Breaks the [block] and drops the same items on the ground as for a suitable tool without enchantments.
+     *
+     * @throws IllegalStateException if the current thread doesn't own the [block].
+     */
     public fun breakBlock(block: Block): Boolean = breakBlock(block, tool = null)
 
-    /** Breaks the [block] with the [tool] and drops the items on the ground. */
+    /**
+     * Breaks the [block] with the [tool] and drops the items on the ground.
+     *
+     * @throws IllegalStateException if the current thread doesn't own the [block].
+     */
     public fun breakBlock(block: Block, tool: ItemStack?): Boolean = breakBlock(block, tool, DropsConsumer.drop())
 
     /**
@@ -141,6 +162,7 @@ public interface Blocks {
      * @param dropsConsumer Use [DropsConsumer.drop] to drop all items on the ground,
      *   or [DropsConsumer.disappear] to drop nothing.
      * @return `false` if the block can't be broken or no provider recognizes it.
+     * @throws IllegalStateException if the current thread doesn't own the [block].
      */
     public fun breakBlock(block: Block, tool: ItemStack? = null, dropsConsumer: DropsConsumer): Boolean
 }

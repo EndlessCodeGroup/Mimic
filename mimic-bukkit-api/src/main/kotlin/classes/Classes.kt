@@ -142,6 +142,7 @@ public interface Classes {
      *
      * @return `true` if the change was requested, `false` if it is unsupported or the player's data isn't loaded.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun setClass(player: Player, classId: Key): Boolean
 
@@ -151,6 +152,7 @@ public interface Classes {
      * @return `true` if the change was requested, `false` if it is unsupported, the player's data isn't loaded,
      *   or the slot and the class are from different plugins.
      *   `true` doesn't guarantee the change: another plugin may cancel it, and Mimic can't detect that.
+     * @throws IllegalStateException if the [player] is online and the current thread doesn't own them.
      */
     public fun setClass(player: Player, classId: Key, slotId: Key): Boolean
 }

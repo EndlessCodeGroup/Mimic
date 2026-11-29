@@ -3,16 +3,20 @@
 
 package ru.endlesscode.mimic.impl.mimic
 
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSingleElement
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import net.kyori.adventure.key.Key
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
@@ -123,8 +127,34 @@ internal class MimicResourcesTest : BukkitTestBase() {
     }
 
     @Test
+    fun `when current thread doesn't own the player - changes should throw until it does`() {
+        val server = Bukkit.getServer()
+        every { server.isOwnedByCurrentRegion(player) } returns false
+        val changes = listOf(
+            "Resources.take" to { resources.take(player, MANA, 1.0) },
+            "Resources.give" to { resources.give(player, MANA, 1.0) },
+            "Resources.set" to { resources.set(player, MANA, 5.0) },
+        )
+
+        assertSoftly {
+            for ((method, change) in changes) {
+                val error = shouldThrow<IllegalStateException> { change() }
+                error.message shouldBe "$method must be called on the thread owning the player 'Steve'."
+            }
+            resources.getState(player, MANA).shouldNotBeNull()
+        }
+        rpg.writes.shouldBeEmpty()
+
+        every { server.isOwnedByCurrentRegion(player) } returns true
+        for ((_, change) in changes) change().shouldBeTrue()
+        rpg.writes shouldHaveSize 3
+    }
+
+    @Test
     fun `when player is offline - should not call providers`() {
         every { player.isOnline } returns false
+        // Offline players aren't changed, so any thread gets `false` for them
+        every { Bukkit.getServer().isOwnedByCurrentRegion(player) } returns false
 
         resources.getPrimaryResource(player).shouldBeNull()
         resources.getState(player, MANA).shouldBeNull()

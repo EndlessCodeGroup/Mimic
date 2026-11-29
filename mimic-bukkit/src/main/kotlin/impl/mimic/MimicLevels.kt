@@ -11,6 +11,7 @@ import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.ServiceEntry
 import ru.endlesscode.mimic.ServiceRegistry
 import ru.endlesscode.mimic.call
+import ru.endlesscode.mimic.internal.checkOwningThread
 import ru.endlesscode.mimic.level.LevelProgress
 import ru.endlesscode.mimic.level.LevelProvider
 import ru.endlesscode.mimic.level.LevelTrack
@@ -60,6 +61,7 @@ internal class MimicLevels(
     }
 
     override fun setLevel(player: Player, trackId: Key, level: Int): Boolean {
+        checkOwningThread(player, "Levels.setLevel")
         if (!player.isOnline) return false
         val provider = findProvider(trackId) ?: return false
         val progress = provider.call(default = null) { getProgress(player, trackId.value()) } ?: return false
@@ -70,6 +72,7 @@ internal class MimicLevels(
 
     override fun giveExp(player: Player, trackId: Key, amount: Double): Boolean {
         requireValidAmount(amount)
+        checkOwningThread(player, "Levels.giveExp")
         if (!player.isOnline) return false
         val provider = findProvider(trackId) ?: return false
         return provider.call(default = false) { giveExp(player, trackId.value(), amount) }
@@ -77,6 +80,7 @@ internal class MimicLevels(
 
     override fun takeExp(player: Player, trackId: Key, amount: Double): Boolean {
         requireValidAmount(amount)
+        checkOwningThread(player, "Levels.takeExp")
         if (!player.isOnline) return false
         val provider = findProvider(trackId) ?: return false
         return provider.call(default = false) { takeExp(player, trackId.value(), amount) }
