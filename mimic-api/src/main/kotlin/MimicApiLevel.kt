@@ -60,6 +60,7 @@ public object MimicApiLevel {
     /**
      * # Version 0.12
      * - Lenient ID lookup: lookup methods of Levels, Classes, Resources, Items and Blocks
+     * - Classes.getClassInSlot
      */
     public const val VERSION_0_12: Int = 8
 

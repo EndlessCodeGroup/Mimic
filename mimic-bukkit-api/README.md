@@ -864,20 +864,29 @@ A level provider returns track IDs without the plugin part: `mining`, and Mimic 
 See [LevelProvider] for the rules about track IDs, unloaded data and threading.
 A class provider does the same with slot and class IDs, see [ClassProvider].
 
-When you've implemented API, register it in method **`onLoad`** of your plugin:
+When you've implemented API, register it in method **`onLoad`** of your plugin.
+Add Mimic to `depend` or `softdepend` in your `plugin.yml`, so it is loaded before your plugin.
+With `softdepend`, call Mimic only if it is installed.
 
 ```java
 @Override
 public void onLoad() {
     Mimic mimic = Mimic.getInstance();
     
-    // Register your implementations and specify minimal required Mimic version for it.
+    // Pass MimicApiLevel.CURRENT, the API level you compile against: Mimic needs it to stay compatible
+    // with your implementation after API changes.
+    // An older Mimic won't register it, so compile against the oldest version you support.
     mimic.registerClassProvider(new MyClassProvider(), MimicApiLevel.CURRENT, this);
     mimic.registerItemProvider(new MyItemProvider(), MimicApiLevel.CURRENT, this);
     mimic.registerBlockProvider(new MyBlockProvider(), MimicApiLevel.CURRENT, this);
     mimic.registerLevelProvider(new MyLevelProvider(), MimicApiLevel.CURRENT, this);
+    mimic.registerResourceProvider(new MyResourceProvider(), MimicApiLevel.CURRENT, this);
 }
 ```
+
+To check the registration, look for a line like `Successfully registered LevelProvider 'myplugin' by MyPlugin v1.0` in the server log,
+or a warning saying why it failed.
+In game, check `/mimic <api>`, for example `/mimic levels`: it shows loaded providers for the API.
 
 Each ID belongs to a single implementation.
 If your plugin registers an implementation with the same ID as a Mimic built-in integration, yours replaces the built-in one.
@@ -886,7 +895,10 @@ An implementation of a deprecated API doesn't replace a built-in implementation 
 an `ItemsRegistry` with the ID `mmoitems` doesn't replace the built-in `mmoitems` item provider.
 If two plugins register the same ID, the one with higher priority is used.
 IDs of the default implementations (`mimic`, `minecraft`, `permissions`) are reserved.
+An ID may contain latin letters, digits, `.`, `_` and `-`.
+Mimic lowercases it, and uses the name of your plugin if the ID is empty.
 
+> [!Warning]
 > Don't use **`onEnable`** to register services.
 > Plugins should be able to get services in **`onEnable`** and all services should be already registered.
 
