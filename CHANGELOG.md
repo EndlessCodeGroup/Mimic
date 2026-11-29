@@ -25,6 +25,7 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 
 - Added `Classes.getClassInSlot(player, slotId)` returning the player's class in one slot.
   Unlike `getClasses(player)`, it asks only the plugin of the slot.
+- **Changed:** Changes of levels, classes and resources, and `Blocks` methods taking a block, throw `IllegalStateException` off the thread owning the player or block, on Paper too.
 
 ### Plugin changes
 
@@ -35,6 +36,7 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 - New `lookup` commands to check config values: `/mimic levels|resources|items|blocks lookup` and `/mimic classes lookup class|slot`.
   `/mimic items find` and `/mimic blocks find` are now their aliases, so they show the lookup status.
 - Fixed `/mimic config` rejecting provider IDs typed in another letter case, although they are suggested.
+- Added Folia support: `/mimic` commands run on the thread owning the target player or block ([#98](https://github.com/EndlessCodeGroup/Mimic/issues/98)).
 
 ## [v0.11.0] (2026-11-24)
 

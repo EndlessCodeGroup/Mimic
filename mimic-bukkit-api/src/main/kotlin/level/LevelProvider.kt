@@ -45,7 +45,7 @@ import ru.endlesscode.mimic.MimicService
  * - Never throw. If the player's data isn't loaded yet, return `null` from reads and `false` from writes.
  * - Don't change data until the player's data is loaded, even if your plugin's API allows it.
  * - Reads may be called from any thread. If your plugin can't read data there, return `null` instead of throwing.
- * - Writes are expected on the main thread (on Folia - on the player's thread), but Mimic doesn't enforce it.
+ * - Mimic calls writes only on the thread owning the player.
  *
  * Mimic does the rest: selects the provider by the track ID namespace, checks amounts,
  * keeps levels within [LevelProgress.minLevel] and [LevelProgress.maxLevel], and catches errors thrown by the provider.

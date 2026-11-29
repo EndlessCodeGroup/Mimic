@@ -52,7 +52,8 @@ import ru.endlesscode.mimic.LookupStatus
  *
  * ### Rules
  *
- * - Call all methods on the main thread (on Folia - on the thread owning the block), since they touch the world.
+ * - Call methods taking a block only on the thread owning it, since they touch the world.
+ *   Call other methods on the main thread on Paper.
  * - No place or break events are fired and no protection checks are made, the caller is responsible for both.
  * - Block IDs may be unknown until their plugins finish loading, and may change when a plugin reloads.
  *   Don't validate configs in `onLoad`, and don't cache results.

@@ -41,8 +41,8 @@ import ru.endlesscode.mimic.MimicService
  * - Never throw. Return `null` from reads and `false` from changes instead.
  * - Fire no place or break events and make no protection checks, the caller is responsible for both.
  * - Block IDs may be unknown until your plugin loads its data. Return `null` or `false` for them until then.
- * - All methods are expected on the main thread (on Folia - on the thread owning the block),
- *   but Mimic doesn't enforce it.
+ * - Mimic calls methods taking a block only on the thread owning it.
+ *   Other methods are expected on the main thread on Paper, but Mimic doesn't enforce it.
  *
  * Mimic does the rest: selects the provider by the block ID namespace, finds the owner of a block,
  * checks that the block to set is empty, limits the amount of the created stack,

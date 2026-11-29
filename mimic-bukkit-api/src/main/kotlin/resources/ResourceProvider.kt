@@ -45,7 +45,7 @@ import ru.endlesscode.mimic.MimicService
  * - Don't change data until the player's data is loaded, even if your plugin's API allows it.
  * - Never send messages to the player, like "not enough mana".
  * - Reads may be called from any thread. If your plugin can't read data there, return `null` instead of throwing.
- * - Writes are expected on the main thread (on Folia - on the player's thread), but Mimic doesn't enforce it.
+ * - Mimic calls writes only on the thread owning the player.
  *
  * Mimic does the rest: selects the provider by the resource ID namespace, checks amounts,
  * never gives above [ResourceState.max] or sets below 0, and catches errors thrown by the provider.

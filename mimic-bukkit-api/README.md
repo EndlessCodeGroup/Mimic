@@ -162,6 +162,14 @@ public class MyPlugin extends JavaPlugin {
 ```
 </details>
 
+### Threading
+
+Methods that change a player or a block must be called on the thread owning it,
+which is the main thread on Paper and the region's thread on Folia.
+Changes via [Levels], [Classes] and [Resources], and [Blocks] methods taking a block, throw `IllegalStateException`
+on any other thread.
+Each API describes its own rules.
+
 ### IDs
 
 Mimic identifies items, blocks, level tracks, classes and resources by [resource locations](https://minecraft.wiki/w/Resource_location) `[namespace]:[path]`,
@@ -516,7 +524,8 @@ Each call returns a new stack, so it is safe to change it.
 
 #### Rules
 
-- Call `createItem` on the main thread. Other methods may be called from any thread.
+- Call `createItem` on the main thread on Paper. If the player is passed, call it on the thread owning the player.
+  Other methods may be called from any thread.
 - Item IDs may be unknown until their plugins finish loading, and may change when a plugin reloads.
   Don't keep created stacks across reloads.
 - A payload is passed only to the plugin named by the item ID. Plugins taking no payload ignore it.
@@ -594,7 +603,7 @@ blocks.breakBlock(block, pickaxe);
 
 #### Rules
 
-- Use [Blocks] only on the main thread.
+- Call methods of [Blocks] taking a block only on the thread owning it. Call other methods on the main thread on Paper.
 - No place or break events are fired and no protection checks are made, check protection yourself if needed.
 - Block IDs may be unknown until their plugins finish loading, and may change when a plugin reloads.
 - To replace a block, break it first: `setBlock` returns `false` for a non-empty block.

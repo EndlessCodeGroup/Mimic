@@ -48,7 +48,8 @@ import ru.endlesscode.mimic.LookupStatus
  *
  * ### Rules
  *
- * - [createItem] must be called on the main thread, other methods may be called from any thread.
+ * - [createItem] must be called on the main thread on Paper. If the player is passed,
+ *   call it on the thread owning the player. Other methods may be called from any thread.
  * - Item IDs may be unknown until their plugins finish loading, and may change when a plugin reloads.
  *   Don't validate configs in `onLoad`, and don't keep created stacks across reloads.
  * - `null` or `false` means "not possible": the item doesn't exist, no plugin recognizes it, or the payload is invalid.

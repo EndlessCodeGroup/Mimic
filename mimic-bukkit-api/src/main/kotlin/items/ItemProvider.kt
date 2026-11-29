@@ -38,7 +38,8 @@ import ru.endlesscode.mimic.MimicService
  *
  * - Never throw. Return `null` instead.
  * - Item IDs may be unknown until your plugin loads its data. Return `null` for them until then.
- * - [allItems], [hasItem] and [getItemId] may be called from any thread, [createItem] is called on the main thread.
+ * - [allItems], [hasItem] and [getItemId] may be called from any thread. [createItem] is expected
+ *   on the main thread on Paper, and on the thread owning the player if one is passed.
  * - Document the format of the payload your provider takes, or that it takes none.
  *
  * Mimic does the rest: selects the provider by the item ID namespace, finds the owner of an item,

@@ -54,7 +54,7 @@ import ru.endlesscode.mimic.LookupStatus
  *   this action, or the player's data isn't loaded yet.
  * - A slot holds at most one class. An empty slot is normal: the player hasn't picked a class there yet.
  * - Don't cache results. Read them again each time you need them.
- * - Read from any thread. Change classes only on the main thread (on Folia - on the player's thread).
+ * - Change classes only on the thread owning the player. Reads may be called from any thread.
  *
  * @since 0.10.0
  */

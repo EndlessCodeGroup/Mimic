@@ -54,7 +54,7 @@ import ru.endlesscode.mimic.LookupStatus
  * - Plugins storing whole numbers round amounts down. So [take] may take a bit more, and [give] a bit less.
  *   An amount smaller than the plugin can store, like a millionth of health, isn't taken at all.
  * - Mimic never sends messages to the player.
- * - Read from any thread. Change resources only on the main thread (on Folia - on the player's thread).
+ * - Change resources only on the thread owning the player. Reads may be called from any thread.
  *
  * @since 0.10.0
  */

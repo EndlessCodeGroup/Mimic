@@ -26,7 +26,17 @@ import ru.endlesscode.mimic.level.Levels
 import ru.endlesscode.mimic.resources.ResourceProvider
 import ru.endlesscode.mimic.resources.Resources
 
-/** Mimic provides access to abstraction APIs. */
+/**
+ * Mimic provides access to abstraction APIs.
+ *
+ * ### Threading
+ *
+ * Methods that change a player or a block must be called on the thread owning it,
+ * which is the main thread on Paper and the region's thread on Folia.
+ * Changes via [Levels], [Classes] and [Resources], and [Blocks] methods taking a block, throw [IllegalStateException]
+ * on any other thread.
+ * Each API describes its own rules.
+ */
 public interface Mimic {
 
     // region Class System

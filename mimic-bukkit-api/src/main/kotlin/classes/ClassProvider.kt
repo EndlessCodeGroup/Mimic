@@ -51,7 +51,7 @@ import ru.endlesscode.mimic.MimicService
  *   so consumers can tell whether the player has picked a class.
  *   A default that is a real choice, like a starting race, is a class.
  * - Reads may be called from any thread. If your plugin can't read data there, return `null` or empty instead of throwing.
- * - Writes are expected on the main thread (on Folia - on the player's thread), but Mimic doesn't enforce it.
+ * - Mimic calls writes only on the thread owning the player.
  *
  * Mimic does the rest: selects the provider by the ID namespace, finds subclasses using [ClassDefinition.parents],
  * and catches errors thrown by the provider.

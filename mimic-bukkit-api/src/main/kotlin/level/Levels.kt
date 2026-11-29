@@ -53,7 +53,7 @@ import ru.endlesscode.mimic.LookupStatus
  * - `null` or `false` means "not possible right now": the track doesn't exist, the player doesn't have it,
  *   the plugin doesn't support this action, or the player's data isn't loaded yet.
  * - Don't cache results. Read them again each time you need them.
- * - Read from any thread. Change levels and experience only on the main thread (on Folia - on the player's thread).
+ * - Change levels and experience only on the thread owning the player. Reads may be called from any thread.
  *
  * @since 0.10.0
  */
