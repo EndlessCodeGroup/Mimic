@@ -36,19 +36,13 @@ internal fun CommandBuilder.classesSubcommand(plugin: Plugin, mimic: Mimic) = li
 
     // Show player's classes
     literal("info") {
-        executesPlayer(infoCommandExecutor(plugin, mimic))
-        argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoCommandExecutor(plugin, mimic))
-        }
+        withPlayerOrTarget(TARGET, infoCommandExecutor(plugin, mimic))
     }
 
     // Check that player has the class or any of its subclasses
     literal("check") {
         classArgument(classes) {
-            executesPlayer(checkCommandExecutor(plugin, classes))
-            argument(TARGET, ArgumentTypes.player()) {
-                executesAny(checkCommandExecutor(plugin, classes))
-            }
+            withPlayerOrTarget(TARGET, checkCommandExecutor(plugin, classes))
         }
     }
 
@@ -56,9 +50,7 @@ internal fun CommandBuilder.classesSubcommand(plugin: Plugin, mimic: Mimic) = li
     // The slot goes after the player, so their suggestions don't mix.
     literal("set") {
         classArgument(classes) {
-            executesPlayer(setCommandExecutor(plugin, classes))
-            argument(TARGET, ArgumentTypes.player()) {
-                executesAny(setCommandExecutor(plugin, classes))
+            withPlayerOrTarget(TARGET, setCommandExecutor(plugin, classes)) {
                 idArgument(SLOT) {
                     suggestsSlotIds { context -> classes.slotIdsFor(context) }
                     executesAny(setCommandExecutor(plugin, classes))

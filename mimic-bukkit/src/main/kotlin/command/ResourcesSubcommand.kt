@@ -38,10 +38,7 @@ internal fun CommandBuilder.resourcesSubcommand(plugin: Plugin, mimic: Mimic) = 
 
     // Show player's resources
     literal("info") {
-        executesPlayer(infoCommandExecutor(plugin, mimic))
-        argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoCommandExecutor(plugin, mimic))
-        }
+        withPlayerOrTarget(TARGET, infoCommandExecutor(plugin, mimic))
     }
 
     // Take the amount, or nothing if the player has less
@@ -95,10 +92,7 @@ private fun CommandBuilder.executesChange(
     change: ResourceChange,
     amount: AmountSource,
 ) {
-    executesPlayer(changeCommandExecutor(plugin, resources, change, amount))
-    argument(TARGET, ArgumentTypes.player()) {
-        executesAny(changeCommandExecutor(plugin, resources, change, amount))
-    }
+    withPlayerOrTarget(TARGET, changeCommandExecutor(plugin, resources, change, amount))
 }
 
 private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsResourceIds(resources: Resources) {

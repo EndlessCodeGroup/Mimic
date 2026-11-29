@@ -41,10 +41,7 @@ internal fun CommandBuilder.levelsSubcommand(plugin: Plugin, mimic: Mimic) = lit
 
     // Show player's tracks
     literal("info") {
-        executesPlayer(infoCommandExecutor(plugin, mimic))
-        argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoCommandExecutor(plugin, mimic))
-        }
+        withPlayerOrTarget(TARGET, infoCommandExecutor(plugin, mimic))
     }
 
     // Set level, resetting exp within the level
@@ -81,10 +78,7 @@ private fun <T : Any> CommandBuilder.changeSubcommand(
     idArgument(TRACK) {
         suggestsTrackIds(levels)
         argument(amountName, amountType) {
-            executesPlayer(changeCommandExecutor(plugin, levels, change))
-            argument(TARGET, ArgumentTypes.player()) {
-                executesAny(changeCommandExecutor(plugin, levels, change))
-            }
+            withPlayerOrTarget(TARGET, changeCommandExecutor(plugin, levels, change))
         }
     }
 }

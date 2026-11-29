@@ -60,8 +60,34 @@ internal fun CommandBuilder.executesAny(action: CommandAction<CommandSender>) {
 }
 
 internal fun CommandBuilder.executesPlayer(action: CommandAction<Player>) {
+    executesPlayerOrFail(action) { commandError("This command can be used only by players") }
+}
+
+/**
+ * Adds both forms of a command for a player: without the player argument [targetName] for the sender,
+ * who must be a player, and with it for any sender. The [action] gets the player with [getPlayerOrSender].
+ * Pass [configure] to add arguments after the player.
+ */
+internal fun CommandBuilder.withPlayerOrTarget(
+    targetName: String,
+    action: CommandAction<CommandSender>,
+    configure: CommandBuilder.() -> Unit = {},
+) {
+    executesPlayerOrFail(action) { context ->
+        commandError("Specify a player, for example: /${context.input.removePrefix("/")} <player>")
+    }
+    argument(targetName, ArgumentTypes.player()) {
+        executesAny(action)
+        configure()
+    }
+}
+
+private fun CommandBuilder.executesPlayerOrFail(
+    action: CommandAction<Player>,
+    error: (CommandContext<*>) -> CommandSyntaxException,
+) {
     executes { context ->
-        val player = context.source.sender as? Player ?: throw commandError("This command can be used only by players")
+        val player = context.source.sender as? Player ?: throw error(context)
         action(player, context)
         Command.SINGLE_SUCCESS
     }

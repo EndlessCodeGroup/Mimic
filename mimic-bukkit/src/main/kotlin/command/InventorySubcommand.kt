@@ -21,10 +21,7 @@ internal fun CommandBuilder.inventorySubcommand(plugin: Plugin, mimic: Mimic) = 
 
     // Show information about player's inventory provider
     literal("info") {
-        executesPlayer(infoExecutor(plugin, mimic))
-        argument(TARGET, ArgumentTypes.player()) {
-            executesAny(infoExecutor(plugin, mimic))
-        }
+        withPlayerOrTarget(TARGET, infoExecutor(plugin, mimic))
     }
 }
 
