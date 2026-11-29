@@ -13,7 +13,8 @@ import org.bukkit.entity.Player
  */
 internal fun checkOwningThread(player: Player, method: String) {
     check(!player.isOnline || Bukkit.isOwnedByCurrentRegion(player)) {
-        "$method must be called on the thread owning the player '${player.name}'."
+        "$method must be called on the thread owning the player '${player.name}'. " +
+            "Schedule the call with the player's scheduler."
     }
 }
 
@@ -21,6 +22,7 @@ internal fun checkOwningThread(player: Player, method: String) {
 internal fun checkOwningThread(block: Block, method: String) {
     check(Bukkit.isOwnedByCurrentRegion(block)) {
         // Coordinates and the world don't access the block, so any thread can read them
-        "$method must be called on the thread owning the block at ${block.x} ${block.y} ${block.z} in the world '${block.world.name}'."
+        "$method must be called on the thread owning the block at ${block.x} ${block.y} ${block.z} in the world '${block.world.name}'. " +
+            "Schedule the call with the region scheduler."
     }
 }

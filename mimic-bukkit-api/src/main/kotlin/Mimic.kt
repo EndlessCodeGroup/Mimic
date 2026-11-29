@@ -530,8 +530,8 @@ public interface Mimic {
         public fun getInstance(): Mimic {
             return checkNotNull(Bukkit.getServer().servicesManager.load()) {
                 """
-                Your plugin was loaded before Mimic.
-                Please check you have added Mimic to 'softpend' or 'depend' in the plugin.yml.
+                Mimic isn't loaded: it isn't installed, or your plugin was loaded before it.
+                Please check that Mimic is installed and added to 'depend' or 'softdepend' in the plugin.yml.
                 """.trimIndent()
             }
         }

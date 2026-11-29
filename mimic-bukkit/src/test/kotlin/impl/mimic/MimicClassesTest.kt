@@ -324,7 +324,8 @@ internal class MimicClassesTest : BukkitTestBase() {
         assertSoftly {
             for ((method, change) in changes) {
                 val error = shouldThrow<IllegalStateException> { change() }
-                error.message shouldBe "$method must be called on the thread owning the player 'Steve'."
+                error.message shouldBe "$method must be called on the thread owning the player 'Steve'. " +
+                    "Schedule the call with the player's scheduler."
             }
             classes.getPrimaryClass(player).shouldNotBeNull()
         }

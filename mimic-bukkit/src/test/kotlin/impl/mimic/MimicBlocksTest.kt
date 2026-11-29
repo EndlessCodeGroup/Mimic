@@ -399,7 +399,8 @@ internal class MimicBlocksTest : BukkitTestBase() {
         assertSoftly {
             for ((method, call) in calls) {
                 val error = shouldThrow<IllegalStateException> { call() }
-                error.message shouldBe "$method must be called on the thread owning the block at 10 64 -3 in the world 'world'."
+                error.message shouldBe "$method must be called on the thread owning the block at 10 64 -3 in the world 'world'. " +
+                    "Schedule the call with the region scheduler."
             }
         }
         verify(exactly = 0) {
