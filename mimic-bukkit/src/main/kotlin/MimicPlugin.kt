@@ -188,9 +188,13 @@ public class MimicPlugin : JavaPlugin() {
 
     private fun pluginHooks(name: String, vararg requiredClasses: String, hooks: () -> Unit) {
         val pluginLoaded = Bukkit.getPluginManager().getPlugin(name) != null
-        if (pluginLoaded && checkClassesLoaded(*requiredClasses)) {
+        if (!pluginLoaded) return
+
+        if (checkClassesLoaded(*requiredClasses)) {
             Log.i(">>> $name hooks")
             hooks()
+        } else {
+            Log.w("$name is installed, but its API isn't found, so Mimic skips it. This version of $name may be unsupported.")
         }
     }
 

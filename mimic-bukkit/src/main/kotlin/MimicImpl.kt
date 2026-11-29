@@ -326,7 +326,7 @@ internal class MimicImpl(
         createService: () -> Service,
     ): Service? = runCatching {
         // Check if service can be registered
-        checkApiLevel(apiLevel, apiName, plugin)
+        checkApiLevel(apiLevel)
 
         // Register service
         val service = createService()
@@ -336,14 +336,13 @@ internal class MimicImpl(
         } else {
             null
         }
-    }.onFailure(Log::w).getOrNull()
+    }.onFailure { Log.w(it, "Can not register $apiName by $plugin: ${it.message}") }.getOrNull()
 
-    private fun checkApiLevel(apiLevel: Int, apiName: String, plugin: Plugin) {
+    private fun checkApiLevel(apiLevel: Int) {
         if (!MimicApiLevel.checkApiLevel(apiLevel)) {
             error(
                 """
-                Can not register $apiName implemented by $plugin,
-                because Mimic version installed on the server is lower than the minimal required version.
+                Mimic version installed on the server is lower than the minimal required version.
                 You can get the latest Mimic from GitHub: https://github.com/EndlessCodeGroup/Mimic/releases
                 """.trimIndent()
             )
