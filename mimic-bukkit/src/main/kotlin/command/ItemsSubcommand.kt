@@ -84,15 +84,13 @@ private fun CommandBuilder.itemArgument(
 }
 
 private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsItemIds(items: Items) {
-    suggestsIds({ context -> itemHints(items, context.source.sender) }) { items.itemIds() }
+    suggestsIds({ context -> itemHints(items, context.source.sender) }) { items.getAllItems() }
 }
-
-private fun Items.itemIds(): List<String> = getAllItems().map { it.asString() }
 
 /** Suggests ID of the item in hand and namespaces of items. */
 private fun itemHints(items: Items, sender: CommandSender): List<SuggestionHint> = listOfNotNull(
     itemInHandId(items, sender)?.let { SuggestionHint(it.asString(), Component.text("Item in hand")) },
-) + namespaceHints(items.itemIds()) { "Items from $it" }
+) + namespaceHints(items.getAllItems()) { "Items from $it" }
 
 /** Returns ID of the item in [sender]'s hand, or `null` if sender isn't a player or the hand is empty. */
 private fun itemInHandId(items: Items, sender: CommandSender): Key? =

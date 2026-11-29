@@ -4,6 +4,7 @@
 package ru.endlesscode.mimic.command
 
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import net.kyori.adventure.key.Key
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.Arguments.arguments
@@ -19,7 +20,7 @@ internal class IdHintsTest {
         "craftengine:default/palm_planks",
         "craftengine:default/trees/palm_sapling",
         "craftengine:internal/stone_button",
-    )
+    ).map { Key.key(it) }
 
     @ParameterizedTest
     @MethodSource("hints")
@@ -34,7 +35,7 @@ internal class IdHintsTest {
             "minecraft:stone",
             "craftengine:default/trees/palm_sapling",
             "craftengine:default/trees/oak_sapling",
-        )
+        ).map { Key.key(it) }
         idHints(input, ids).map { it.text } shouldContainExactlyInAnyOrder expected
     }
 

@@ -93,7 +93,7 @@ private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsTrackIds(leve
     suggestsIds({ context -> trackHints(levels, context.source.sender) }) { levels.trackIds() }
 }
 
-private fun Levels.trackIds(): List<String> = getAllTracks().map { it.key().asString() }
+private fun Levels.trackIds(): List<Key> = getAllTracks().map { it.key() }
 
 /** Suggests the primary track of the sender and namespaces of tracks. */
 private fun trackHints(levels: Levels, sender: CommandSender): List<SuggestionHint> {

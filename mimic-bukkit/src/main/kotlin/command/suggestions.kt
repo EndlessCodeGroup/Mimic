@@ -10,6 +10,7 @@ import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.MessageComponentSerializer
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 
 /** Suggestion with an optional [tooltip] shown when hovering over it. */
@@ -44,7 +45,7 @@ internal fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsStrings(prov
  */
 internal fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsIds(
     provideEmptyInputHints: (CommandContext<CommandSourceStack>) -> List<SuggestionHint>,
-    provideIds: (CommandContext<CommandSourceStack>) -> Collection<String>,
+    provideIds: (CommandContext<CommandSourceStack>) -> Collection<Key>,
 ) {
     suggests { context, builder ->
         val input = builder.remainingLowerCase
@@ -58,18 +59,17 @@ internal fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsIds(
     }
 }
 
-internal fun idHints(input: String, ids: Collection<String>): List<SuggestionHint> =
+internal fun idHints(input: String, ids: Collection<Key>): List<SuggestionHint> =
     collectIdHints(input, ids).distinctBy { it.text }
 
-private fun collectIdHints(input: String, ids: Collection<String>): List<SuggestionHint> {
-    val parsedIds = ids.map { id -> ParsedId(id) }
-    val namespaces = parsedIds.map { it.namespace }.toSet()
+private fun collectIdHints(input: String, ids: Collection<Key>): List<SuggestionHint> {
+    val namespaces = ids.map { it.namespace() }.toSet()
 
     if (':' !in input) {
-        return pathHints(input, parsedIds) + namespaces
+        return pathHints(input, ids) + namespaces
             .filter { it.startsWith(input) }
             .map { namespace ->
-                val hint = collapseFolders("$namespace:", parsedIds)
+                val hint = collapseFolders("$namespace:", ids)
                 SuggestionHint(hint, prefixTooltip(hint))
             }
     }
@@ -77,7 +77,7 @@ private fun collectIdHints(input: String, ids: Collection<String>): List<Suggest
     val namespace = input.substringBefore(':')
     val path = input.substringAfter(':')
     return when (namespace) {
-        in namespaces -> pathHints(path, parsedIds.filter { it.namespace == namespace })
+        in namespaces -> pathHints(path, ids.filter { it.namespace() == namespace })
         else -> namespaces
             .filter { namespace in it }
             .map { SuggestionHint("$it:$path", Component.text("Did you mean $it?")) }
@@ -89,11 +89,11 @@ private fun collectIdHints(input: String, ids: Collection<String>): List<Suggest
  * - Empty `path` or ending with `/`: IDs and folders directly inside the typed folder.
  * - Otherwise: IDs containing `path` and folders starting with `path`.
  */
-private fun pathHints(path: String, ids: List<ParsedId>): List<SuggestionHint> {
+private fun pathHints(path: String, ids: Collection<Key>): List<SuggestionHint> {
     val isFolder = path.isEmpty() || path.endsWith('/')
     val matchingIds = ids
-        .filter { if (isFolder) it.isDirectlyInside(path) else path in it.path }
-        .map { SuggestionHint(it.id) }
+        .filter { if (isFolder) it.isDirectlyInside(path) else path in it.value() }
+        .map { SuggestionHint(it.asString()) }
     // Group IDs by folder first, so each folder is collapsed over its own IDs only
     val folders = ids
         .mapNotNull { id -> id.folderStartingWith(path)?.let { folder -> folder to id } }
@@ -113,9 +113,8 @@ private fun prefixTooltip(hint: String): Component? = when {
 }
 
 /** Suggests namespaces of the given [ids] collapsed to shared folders, with the [tooltip] for each namespace. */
-internal fun namespaceHints(ids: List<String>, tooltip: (namespace: String) -> String): List<SuggestionHint> =
-    ids.map(::ParsedId)
-        .groupBy { it.namespace }
+internal fun namespaceHints(ids: Collection<Key>, tooltip: (namespace: String) -> String): List<SuggestionHint> =
+    ids.groupBy { it.namespace() }
         .map { (namespace, namespaceIds) ->
             SuggestionHint(collapseFolders("$namespace:", namespaceIds), Component.text(tooltip(namespace)))
         }
@@ -125,28 +124,23 @@ internal fun namespaceHints(ids: List<String>, tooltip: (namespace: String) -> S
  * so `craftengine:` becomes `craftengine:default/` if all IDs are inside `default/`.
  * If only one ID starts with [prefix], returns this ID.
  */
-private fun collapseFolders(prefix: String, ids: List<ParsedId>): String {
-    val matchingIds = ids.filter { it.id.startsWith(prefix, ignoreCase = true) }
-    matchingIds.singleOrNull()?.let { return it.id }
+private fun collapseFolders(prefix: String, ids: Collection<Key>): String {
+    val matchingIds = ids.map { it.asString() }.filter { it.startsWith(prefix) }
+    matchingIds.singleOrNull()?.let { return it }
     val commonPath = matchingIds
-        .map { it.id.substring(prefix.length) }
-        .reduceOrNull { common, path -> common.commonPrefixWith(path, ignoreCase = true) }
+        .map { it.substring(prefix.length) }
+        .reduceOrNull { common, path -> common.commonPrefixWith(path) }
         .orEmpty()
     return prefix + commonPath.take(commonPath.lastIndexOf('/') + 1)
 }
 
-/** ID split to the lowercase namespace and path. */
-private class ParsedId(val id: String) {
-    val namespace: String = id.substringBefore(':', missingDelimiterValue = "").lowercase()
-    val path: String = id.substringAfter(':').lowercase()
+private fun Key.isDirectlyInside(folder: String): Boolean =
+    value().startsWith(folder) && '/' !in value().substring(folder.length)
 
-    fun isDirectlyInside(folder: String): Boolean = path.startsWith(folder) && '/' !in path.substring(folder.length)
-
-    /** Returns the folder of this ID next to the typed [prefix] if it starts with [prefix], keeping the namespace. */
-    fun folderStartingWith(prefix: String): String? {
-        val folderEnd = path.indexOf('/', startIndex = prefix.lastIndexOf('/') + 1)
-        if (folderEnd == -1) return null
-        val folder = path.take(folderEnd + 1)
-        return if (folder.startsWith(prefix)) id.dropLast(path.length) + folder else null
-    }
+/** Returns the folder of this ID next to the typed [prefix] if it starts with [prefix], keeping the namespace. */
+private fun Key.folderStartingWith(prefix: String): String? {
+    val folderEnd = value().indexOf('/', startIndex = prefix.lastIndexOf('/') + 1)
+    if (folderEnd == -1) return null
+    val folder = value().take(folderEnd + 1)
+    return if (folder.startsWith(prefix)) "${namespace()}:$folder" else null
 }

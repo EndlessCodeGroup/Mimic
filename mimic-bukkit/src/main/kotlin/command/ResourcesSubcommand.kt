@@ -105,7 +105,7 @@ private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsResourceIds(r
     suggestsIds({ context -> resourceHints(resources, context.source.sender) }) { resources.resourceIds() }
 }
 
-private fun Resources.resourceIds(): List<String> = getAllResources().map { it.key().asString() }
+private fun Resources.resourceIds(): List<Key> = getAllResources().map { it.key() }
 
 /** Suggests the primary resource of the sender and namespaces of resources. */
 private fun resourceHints(resources: Resources, sender: CommandSender): List<SuggestionHint> {

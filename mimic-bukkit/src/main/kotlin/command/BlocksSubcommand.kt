@@ -111,16 +111,14 @@ private fun CommandBuilder.blockArgument(
 }
 
 private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsBlockIds(blocks: Blocks) {
-    suggestsIds({ context -> blockHints(blocks, context.source.sender) }) { blocks.blockIds() }
+    suggestsIds({ context -> blockHints(blocks, context.source.sender) }) { blocks.getAllBlocks() }
 }
-
-private fun Blocks.blockIds(): List<String> = getAllBlocks().map { it.asString() }
 
 /** Suggests IDs of the block placed by item in hand, of the targeted block, and namespaces of blocks. */
 private fun blockHints(blocks: Blocks, sender: CommandSender): List<SuggestionHint> = listOfNotNull(
     itemInHandBlockId(blocks, sender)?.let { SuggestionHint(it.asString(), Component.text("Block placed by item in hand")) },
     targetedBlockId(blocks, sender)?.let { SuggestionHint(it.asString(), Component.text("Targeted block")) },
-) + namespaceHints(blocks.blockIds()) { "Blocks from $it" }
+) + namespaceHints(blocks.getAllBlocks()) { "Blocks from $it" }
 
 /** Returns ID of the block placed by item in [sender]'s hand, or `null` if there is no such block. */
 private fun itemInHandBlockId(blocks: Blocks, sender: CommandSender): Key? =

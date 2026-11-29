@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
@@ -84,19 +85,19 @@ private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsClassIds(clas
 }
 
 private fun RequiredArgumentBuilder<CommandSourceStack, *>.suggestsSlotIds(
-    provideIds: (CommandContext<CommandSourceStack>) -> List<String>,
+    provideIds: (CommandContext<CommandSourceStack>) -> List<Key>,
 ) {
     suggestsIds({ context -> namespaceHints(provideIds(context)) { "Slots from $it" } }, provideIds)
 }
 
-private fun Classes.classIds(): List<String> = getAllClasses().map { it.key().asString() }
+private fun Classes.classIds(): List<Key> = getAllClasses().map { it.key() }
 
-private fun Classes.slotIds(): List<String> = getAllSlots().map { it.key().asString() }
+private fun Classes.slotIds(): List<Key> = getAllSlots().map { it.key() }
 
 /** Slots of the plugin owning the class being set: a class can be set only in a slot of the same plugin. */
-private fun Classes.slotIdsFor(context: CommandContext<CommandSourceStack>): List<String> {
+private fun Classes.slotIdsFor(context: CommandContext<CommandSourceStack>): List<Key> {
     val namespace = findClassId(context.getArgument<String>(CLASS))?.namespace() ?: return emptyList()
-    return slotIds().filter { it.startsWith("$namespace:") }
+    return slotIds().filter { it.namespace() == namespace }
 }
 
 private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<CommandSender> = { sender, context ->
