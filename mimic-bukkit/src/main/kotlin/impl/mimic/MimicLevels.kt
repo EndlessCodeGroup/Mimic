@@ -135,3 +135,6 @@ internal fun Mimic.getLevelProviderIds(): Set<String> = (levels as MimicLevels).
 
 /** ID of the provider of the primary track. */
 internal fun Mimic.getPrimaryLevelProviderId(): String? = (levels as MimicLevels).providers.primary?.service?.id
+
+/** All registered level providers, to tell what each of them provides. */
+internal fun Mimic.getNamespacedLevelProviders(): NamespacedProviders<*> = (levels as MimicLevels).providers

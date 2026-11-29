@@ -159,3 +159,6 @@ internal fun Mimic.getResourceProviderIds(): Set<String> =
 /** ID of the provider of the primary resource, or `null` if there is only the default provider, which has none. */
 internal fun Mimic.getPrimaryResourceProviderId(): String? =
     (resources as MimicResources).providers.primary?.service?.id.takeIf { it != MinecraftResourceProvider.ID }
+
+/** All registered resource providers, to tell what each of them provides. */
+internal fun Mimic.getNamespacedResourceProviders(): NamespacedProviders<*> = (resources as MimicResources).providers

@@ -9,7 +9,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
@@ -17,6 +16,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.Mimic
+import ru.endlesscode.mimic.impl.mimic.getNamespacedLevelProviders
 import ru.endlesscode.mimic.impl.mimic.getPrimaryLevelProviderId
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendLine
@@ -28,7 +28,8 @@ import ru.endlesscode.mimic.level.Levels
 /**
  * Commands to deal with levels.
  * ```
- * /mimic levels (info) (player)
+ * /mimic levels
+ * /mimic levels info (player)
  * /mimic levels set [track] [level] (player)
  * /mimic levels give [track] [exp] (player)
  * /mimic levels take [track] [exp] (player)
@@ -37,7 +38,7 @@ import ru.endlesscode.mimic.level.Levels
  */
 internal fun CommandBuilder.levelsSubcommand(plugin: Plugin, mimic: Mimic) = literal("levels") {
     val levels = mimic.levels
-    executesPlayer(infoCommandExecutor(plugin, mimic))
+    executesAny(overviewExecutor(mimic))
 
     // Show player's tracks
     literal("info") {
@@ -124,17 +125,33 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
                     appendLine()
                 }
             }
-            appendCommands(
-                suggestedCommand("set", "/mimic levels set [track] [level] (player)", "Set level, resetting exp within the level"),
-                suggestedCommand("give", "/mimic levels give [track] [exp] (player)", "Give exp points"),
-                suggestedCommand("take", "/mimic levels take [track] [exp] (player)", "Take exp points, lowering level if needed"),
-                suggestedCommand("lookup", "/mimic levels lookup [track]", "Look up a track ID by a value from a config"),
-                suggestedCommand("info", "/mimic levels info (player)", "Show player's tracks"),
-            )
+            appendLevelCommands()
         }
         sender.sendMessage(message)
     }
 }
+
+private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, _ ->
+    val message = text {
+        appendHeader("Mimic Levels")
+        appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId() ?: "none")
+        appendProviderValues(
+            providers = mimic.getNamespacedLevelProviders(),
+            ids = mimic.levels.trackIds(),
+            isShortened = sender is Player,
+        )
+        appendLevelCommands()
+    }
+    sender.sendMessage(message)
+}
+
+private fun TextComponent.Builder.appendLevelCommands() = appendCommands(
+    suggestedCommand("set", "/mimic levels set [track] [level] (player)", "Set level, resetting exp within the level"),
+    suggestedCommand("give", "/mimic levels give [track] [exp] (player)", "Give exp points"),
+    suggestedCommand("take", "/mimic levels take [track] [exp] (player)", "Take exp points, lowering level if needed"),
+    suggestedCommand("lookup", "/mimic levels lookup [track]", "Look up a track ID by a value from a config"),
+    suggestedCommand("info", "/mimic levels info (player)", "Show player's tracks"),
+)
 
 private fun changeCommandExecutor(
     plugin: Plugin,

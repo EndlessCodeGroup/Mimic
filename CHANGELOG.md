@@ -37,6 +37,8 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
   `/mimic items find` and `/mimic blocks find` are now their aliases, so they show the lookup status.
 - Fixed `/mimic config` rejecting provider IDs typed in another letter case, although they are suggested.
 - Added Folia support: `/mimic` commands run on the thread owning the target player or block ([#98](https://github.com/EndlessCodeGroup/Mimic/issues/98)).
+- **Changed:** `/mimic levels|classes|resources|inventory` show the providers. For levels, classes and resources, with the IDs each of them has.
+  Use their `info` subcommand to see a player's data, and add the player's name when running it from the console.
 
 ## [v0.11.0] (2026-11-24)
 

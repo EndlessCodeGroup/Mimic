@@ -7,7 +7,6 @@ import com.mojang.brigadier.arguments.DoubleArgumentType
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
@@ -15,6 +14,8 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.Mimic
+import ru.endlesscode.mimic.impl.mimic.getNamespacedResourceProviders
+import ru.endlesscode.mimic.impl.mimic.getPrimaryResourceProviderId
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendLine
 import ru.endlesscode.mimic.internal.text
@@ -25,7 +26,8 @@ import ru.endlesscode.mimic.resources.Resources
 /**
  * Commands to deal with resources.
  * ```
- * /mimic resources (info) (player)
+ * /mimic resources
+ * /mimic resources info (player)
  * /mimic resources take [resource] [amount] (player)
  * /mimic resources give [resource] [amount] (player)
  * /mimic resources set [resource] [amount]|max (player)
@@ -34,7 +36,7 @@ import ru.endlesscode.mimic.resources.Resources
  */
 internal fun CommandBuilder.resourcesSubcommand(plugin: Plugin, mimic: Mimic) = literal("resources") {
     val resources = mimic.resources
-    executesPlayer(infoCommandExecutor(plugin, mimic))
+    executesAny(overviewExecutor(mimic))
 
     // Show player's resources
     literal("info") {
@@ -134,17 +136,33 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
                     appendLine()
                 }
             }
-            appendCommands(
-                suggestedCommand("take", "/mimic resources take [resource] [amount] (player)", "Take the amount, or nothing if the player has less"),
-                suggestedCommand("give", "/mimic resources give [resource] [amount] (player)", "Give the amount, up to the maximum"),
-                suggestedCommand("set", "/mimic resources set [resource] [amount]|max (player)", "Set the amount, between 0 and the maximum"),
-                suggestedCommand("lookup", "/mimic resources lookup [resource]", "Look up a resource ID by a value from a config"),
-                suggestedCommand("info", "/mimic resources info (player)", "Show player's resources"),
-            )
+            appendResourceCommands()
         }
         sender.sendMessage(message)
     }
 }
+
+private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, _ ->
+    val message = text {
+        appendHeader("Mimic Resources")
+        appendProviderStat("Resource provider", mimic.getPrimaryResourceProviderId() ?: "none")
+        appendProviderValues(
+            providers = mimic.getNamespacedResourceProviders(),
+            ids = mimic.resources.resourceIds(),
+            isShortened = sender is Player,
+        )
+        appendResourceCommands()
+    }
+    sender.sendMessage(message)
+}
+
+private fun TextComponent.Builder.appendResourceCommands() = appendCommands(
+    suggestedCommand("take", "/mimic resources take [resource] [amount] (player)", "Take the amount, or nothing if the player has less"),
+    suggestedCommand("give", "/mimic resources give [resource] [amount] (player)", "Give the amount, up to the maximum"),
+    suggestedCommand("set", "/mimic resources set [resource] [amount]|max (player)", "Set the amount, between 0 and the maximum"),
+    suggestedCommand("lookup", "/mimic resources lookup [resource]", "Look up a resource ID by a value from a config"),
+    suggestedCommand("info", "/mimic resources info (player)", "Show player's resources"),
+)
 
 private fun changeCommandExecutor(
     plugin: Plugin,

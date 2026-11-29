@@ -3,11 +3,14 @@
 
 package ru.endlesscode.mimic.command
 
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextDecoration
+import ru.endlesscode.mimic.impl.mimic.NamespacedProviders
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendClickable
 import ru.endlesscode.mimic.internal.appendLine
@@ -23,6 +26,12 @@ private val ACTION_COLOR = NamedTextColor.YELLOW
 internal val SECONDARY_COLOR = NamedTextColor.GRAY
 private val WARNING_COLOR = NamedTextColor.GOLD
 private val ERROR_COLOR = NamedTextColor.RED
+
+/** The chat fits about 53 characters, so a line shortened to this length doesn't wrap. */
+private const val MAX_SHORT_LINE_LENGTH = 50
+
+/** Lines of a hover listing IDs are wrapped at this length, so a long list doesn't make it too wide. */
+private const val MAX_HOVER_LINE_LENGTH = 40
 
 internal fun successText(text: String) = Component.text(text, VALUE_COLOR)
 internal fun warningText(text: String) = Component.text(text, WARNING_COLOR)
@@ -101,6 +110,88 @@ internal fun TextComponent.Builder.appendIdStat(key: String, id: String?) {
     appendKey("$key: ")
     appendId(id)
     appendLine()
+}
+
+/**
+ * Appends a line for each of the [providers] with its IDs out of [ids], or why there are none.
+ * With [isShortened], only IDs fitting the chat line are shown, all of them are in the hover of the others' amount.
+ */
+internal fun TextComponent.Builder.appendProviderValues(
+    providers: NamespacedProviders<*>,
+    ids: Collection<Key>,
+    isShortened: Boolean,
+) {
+    val enabledProviders = providers.enabled.associateBy { it.service.id }
+    val idsByNamespace = ids.groupBy { it.namespace() }
+    for (providerId in providers.allIds) {
+        val title = "  $providerId: "
+        appendValue(title)
+
+        val provider = enabledProviders[providerId]
+        val ownIds = idsByNamespace[providerId].orEmpty()
+        when {
+            provider == null -> append("inactive", SECONDARY_COLOR)
+            ownIds.isNotEmpty() -> {
+                val shownCount = if (isShortened) countFittingIds(ownIds, MAX_SHORT_LINE_LENGTH - title.length) else ownIds.size
+                appendIds(ownIds.take(shownCount))
+                if (shownCount < ownIds.size) appendHiddenAmount(ownIds.size - shownCount, idsHover(providerId, ownIds))
+            }
+            // Only the deprecated API can't list values, other providers just have none
+            provider.isBridge -> append("not listed (old API)", SECONDARY_COLOR)
+            else -> append("none", SECONDARY_COLOR)
+        }
+        appendLine()
+    }
+}
+
+/** Returns how many of the first [ids] fit into [length] characters along with the amount of the others, at least one. */
+private fun countFittingIds(ids: List<Key>, length: Int): Int {
+    if (ids.joinToString { it.value() }.length <= length) return ids.size
+
+    // Each ID is counted with the following separator, the last one precedes the amount of the others
+    var usedLength = "+${ids.size} more".length
+    val count = ids.takeWhile { id ->
+        usedLength += id.value().length + ", ".length
+        usedLength <= length
+    }.size
+    return count.coerceAtLeast(1)
+}
+
+/** Appends comma-separated paths of [ids], showing the full ID on hover and copying it on click. */
+private fun TextComponent.Builder.appendIds(ids: List<Key>) {
+    ids.forEachIndexed { index, id ->
+        if (index != 0) append(", ", SECONDARY_COLOR)
+        appendNamedId(Component.text(id.value()), id.asString())
+    }
+}
+
+private fun TextComponent.Builder.appendHiddenAmount(amount: Int, hover: Component) {
+    append(", ", SECONDARY_COLOR)
+    append(
+        Component.text("+$amount more", SECONDARY_COLOR, TextDecoration.UNDERLINED)
+            .hoverEvent(HoverEvent.showText(hover))
+    )
+}
+
+/** Lists paths of all [ids] of the provider with [providerId] under its name. */
+private fun idsHover(providerId: String, ids: List<Key>): Component = text {
+    appendLine(providerId, VALUE_COLOR)
+    var lineLength = 0
+    ids.forEachIndexed { index, id ->
+        if (index != 0) {
+            append(",", SECONDARY_COLOR)
+            // The comma after the ID has to fit too
+            if (lineLength + ", ".length + id.value().length < MAX_HOVER_LINE_LENGTH) {
+                append(" ")
+                lineLength += ", ".length
+            } else {
+                appendLine()
+                lineLength = 0
+            }
+        }
+        append(id.value(), ID_COLOR)
+        lineLength += id.value().length
+    }
 }
 
 /** Command shown in info output with its [usage] and [description] on hover. */

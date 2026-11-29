@@ -199,3 +199,6 @@ internal fun Mimic.getClassProviderIds(): Set<String> = (classes as MimicClasses
 
 /** ID of the provider of the primary class. */
 internal fun Mimic.getPrimaryClassProviderId(): String? = (classes as MimicClasses).providers.primary?.service?.id
+
+/** All registered class providers, to tell what each of them provides. */
+internal fun Mimic.getNamespacedClassProviders(): NamespacedProviders<*> = (classes as MimicClasses).providers

@@ -6,15 +6,17 @@ package ru.endlesscode.mimic.command
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import io.papermc.paper.command.brigadier.CommandSourceStack
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.classes.CharacterClass
 import ru.endlesscode.mimic.classes.Classes
+import ru.endlesscode.mimic.impl.mimic.getNamespacedClassProviders
+import ru.endlesscode.mimic.impl.mimic.getClassProviderIds
 import ru.endlesscode.mimic.impl.mimic.getPrimaryClassProviderId
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendLine
@@ -23,7 +25,8 @@ import ru.endlesscode.mimic.internal.text
 /**
  * Commands to deal with classes.
  * ```
- * /mimic classes (info) (player)
+ * /mimic classes
+ * /mimic classes info (player)
  * /mimic classes check [class] (player)
  * /mimic classes set [class] (player) (slot)
  * /mimic classes lookup class [class]
@@ -32,7 +35,7 @@ import ru.endlesscode.mimic.internal.text
  */
 internal fun CommandBuilder.classesSubcommand(plugin: Plugin, mimic: Mimic) = literal("classes") {
     val classes = mimic.classes
-    executesPlayer(infoCommandExecutor(plugin, mimic))
+    executesAny(overviewExecutor(mimic))
 
     // Show player's classes
     literal("info") {
@@ -97,10 +100,7 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
     plugin.runOnOwningThread(target, sender) {
         val providerId = mimic.getPrimaryClassProviderId()
         if (providerId == null) {
-            sender.sendMessage(text {
-                appendHeader("Mimic Classes")
-                append("No class plugins found, so there are no classes.", SECONDARY_COLOR)
-            })
+            sender.sendMessage(buildNoClassPluginsMessage())
             return@runOnOwningThread
         }
 
@@ -130,17 +130,43 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
                     appendLine()
                 }
             }
-            appendCommands(
-                suggestedCommand("check", "/mimic classes check [class] (player)", "Check that player has the class or any of its subclasses"),
-                suggestedCommand("set", "/mimic classes set [class] (player) (slot)", "Set the class, in the given slot or in the slot chosen by the plugin"),
-                suggestedCommand("lookup class", "/mimic classes lookup class [class]", "Look up a class ID by a value from a config"),
-                suggestedCommand("lookup slot", "/mimic classes lookup slot [slot]", "Look up a slot ID by a value from a config"),
-                suggestedCommand("info", "/mimic classes info (player)", "Show player's classes"),
-            )
+            appendClassCommands()
         }
         sender.sendMessage(message)
     }
 }
+
+private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, _ ->
+    // Inactive providers are listed too, so there is no primary one if all of them are inactive
+    val message = if (mimic.getClassProviderIds().isEmpty()) {
+        buildNoClassPluginsMessage()
+    } else {
+        text {
+            appendHeader("Mimic Classes")
+            appendProviderStat("Class provider", mimic.getPrimaryClassProviderId() ?: "none")
+            appendProviderValues(
+                providers = mimic.getNamespacedClassProviders(),
+                ids = mimic.classes.classIds(),
+                isShortened = sender is Player,
+            )
+            appendClassCommands()
+        }
+    }
+    sender.sendMessage(message)
+}
+
+private fun buildNoClassPluginsMessage() = text {
+    appendHeader("Mimic Classes")
+    append("No class plugins found, so there are no classes.", SECONDARY_COLOR)
+}
+
+private fun TextComponent.Builder.appendClassCommands() = appendCommands(
+    suggestedCommand("check", "/mimic classes check [class] (player)", "Check that player has the class or any of its subclasses"),
+    suggestedCommand("set", "/mimic classes set [class] (player) (slot)", "Set the class, in the given slot or in the slot chosen by the plugin"),
+    suggestedCommand("lookup class", "/mimic classes lookup class [class]", "Look up a class ID by a value from a config"),
+    suggestedCommand("lookup slot", "/mimic classes lookup slot [slot]", "Look up a slot ID by a value from a config"),
+    suggestedCommand("info", "/mimic classes info (player)", "Show player's classes"),
+)
 
 /** Appends the class name with its ID on hover, and the level track of the class if any. */
 private fun TextComponent.Builder.appendClass(playerClass: CharacterClass) {

@@ -3,7 +3,7 @@
 
 package ru.endlesscode.mimic.command
 
-import io.papermc.paper.command.brigadier.argument.ArgumentTypes
+import net.kyori.adventure.text.TextComponent
 import org.bukkit.command.CommandSender
 import org.bukkit.plugin.Plugin
 import ru.endlesscode.mimic.ExperimentalMimicApi
@@ -13,11 +13,12 @@ import ru.endlesscode.mimic.internal.text
 /**
  * Commands to deal with inventory provider.
  * ```
- * /mimic inventory (info) (player)
+ * /mimic inventory
+ * /mimic inventory info (player)
  * ```
  */
 internal fun CommandBuilder.inventorySubcommand(plugin: Plugin, mimic: Mimic) = literal("inventory") {
-    executesPlayer(infoExecutor(plugin, mimic))
+    executesAny(overviewExecutor(mimic))
 
     // Show information about player's inventory provider
     literal("info") {
@@ -40,12 +41,25 @@ private fun infoExecutor(plugin: Plugin, mimic: Mimic): CommandAction<CommandSen
                 "Count of Stored" to inventory.storedItems.size.toString(),
                 "Total Count" to inventory.items.size.toString(),
             )
-            appendCommands(
-                suggestedCommand("info", "/mimic inventory info (player)", "Show information about player's inventory provider"),
-            )
+            appendInventoryCommands()
         }
         sender.sendMessage(message)
     }
 }
+
+@OptIn(ExperimentalMimicApi::class)
+private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, _ ->
+    val message = text {
+        appendHeader("Mimic Inventory")
+        appendProviderStat("Inventory provider", mimic.getPlayerInventoryProvider().id)
+        appendStats("Registered providers" to mimic.getAllPlayerInventoryProviders().keys.joinToString())
+        appendInventoryCommands()
+    }
+    sender.sendMessage(message)
+}
+
+private fun TextComponent.Builder.appendInventoryCommands() = appendCommands(
+    suggestedCommand("info", "/mimic inventory info (player)", "Show information about player's inventory provider"),
+)
 
 private const val TARGET = "target"
