@@ -42,7 +42,7 @@ internal fun buildConfigMessage(mimic: Mimic, config: MimicConfig): TextComponen
     appendSelectablePropertyConfig(
         property = MimicConfig.RESOURCE_PROVIDER,
         configuredValue = config.resourceProvider,
-        selectedOption = mimic.getPrimaryResourceProviderId().orEmpty(),
+        selectedOption = mimic.getPrimaryResourceProviderId() ?: "none",
         options = mimic.getResourceProviderIds(),
     )
     appendSelectablePropertyConfig(
