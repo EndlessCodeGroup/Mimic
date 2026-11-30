@@ -884,7 +884,7 @@ public void onLoad() {
 }
 ```
 
-To check the registration, look for a line like `Successfully registered LevelProvider 'myplugin' by MyPlugin v1.0` in the server log,
+To check the registration, look for a line like `LevelProvider 'myplugin' registered by MyPlugin v1.0` in the server log,
 or a warning saying why it failed.
 In game, check `/mimic <api>`, for example `/mimic levels`: it shows loaded providers for the API.
 

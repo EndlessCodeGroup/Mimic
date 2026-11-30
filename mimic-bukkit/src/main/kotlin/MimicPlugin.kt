@@ -6,6 +6,7 @@
 package ru.endlesscode.mimic
 
 import org.bukkit.Bukkit
+import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.ServicePriority
 import org.bukkit.plugin.ServicePriority.Lowest
 import org.bukkit.plugin.ServicePriority.Normal
@@ -27,21 +28,13 @@ import ru.endlesscode.mimic.impl.executableitems.ExecutableItemsItemProvider
 import ru.endlesscode.mimic.impl.fabled.FabledClassProvider
 import ru.endlesscode.mimic.impl.fabled.FabledLevelProvider
 import ru.endlesscode.mimic.impl.fabled.FabledResourceProvider
-import ru.endlesscode.mimic.impl.heroes.HeroesClassProvider
-import ru.endlesscode.mimic.impl.heroes.HeroesClassSystem
-import ru.endlesscode.mimic.impl.heroes.HeroesLevelProvider
-import ru.endlesscode.mimic.impl.heroes.HeroesLevelSystem
-import ru.endlesscode.mimic.impl.heroes.HeroesResourceProvider
+import ru.endlesscode.mimic.impl.heroes.*
 import ru.endlesscode.mimic.impl.itemsadder.ItemsAdderBlockProvider
 import ru.endlesscode.mimic.impl.itemsadder.ItemsAdderItemProvider
 import ru.endlesscode.mimic.impl.jobs.JobsLevelProvider
 import ru.endlesscode.mimic.impl.mcmmo.McMmoLevelProvider
 import ru.endlesscode.mimic.impl.mimic.PermissionsClassSystem
-import ru.endlesscode.mimic.impl.mmocore.MmoCoreClassProvider
-import ru.endlesscode.mimic.impl.mmocore.MmoCoreClassSystem
-import ru.endlesscode.mimic.impl.mmocore.MmoCoreLevelProvider
-import ru.endlesscode.mimic.impl.mmocore.MmoCoreLevelSystem
-import ru.endlesscode.mimic.impl.mmocore.MmoCoreResourceProvider
+import ru.endlesscode.mimic.impl.mmocore.*
 import ru.endlesscode.mimic.impl.mmoitems.MmoItemsItemProvider
 import ru.endlesscode.mimic.impl.mmoitems.MmoItemsRegistry
 import ru.endlesscode.mimic.impl.mythicmobs.MythicMobsItemProvider
@@ -93,178 +86,167 @@ public class MimicPlugin : JavaPlugin() {
 
     @OptIn(ExperimentalMimicApi::class)
     private fun hookDefaultServices() {
-        // Default systems
-        Log.i(">>> Default systems")
-        hookLevels(MinecraftLevelSystem::Provider, priority = Lowest)
-        hookLevels(::MinecraftLevelProvider, priority = Lowest)
-        hookClasses(PermissionsClassSystem::Provider, priority = Lowest)
-        hookResources(::MinecraftResourceProvider, priority = Lowest)
-        hookInventory(MinecraftPlayerInventory::Provider, priority = Lowest)
-        hookItems(::MinecraftItemProvider, priority = Lowest)
-        hookItems(::MinecraftItemsRegistry, priority = Lowest)
-        hookBlocks(::MinecraftBlockProvider, priority = Lowest)
+        namedHooks("Minecraft", priority = Lowest) {
+            levels(::MinecraftLevelProvider)
+            levelsDeprecated(MinecraftLevelSystem::Provider)
+            classesDeprecated(PermissionsClassSystem::Provider)
+            resources(::MinecraftResourceProvider)
+            inventory(MinecraftPlayerInventory::Provider)
+            items(::MinecraftItemProvider)
+            itemsDeprecated(::MinecraftItemsRegistry)
+            blocks(::MinecraftBlockProvider)
+        }
 
         pluginHooks("MMOCore", "net.Indyuce.mmocore.MMOCore") {
-            hookLevels(MmoCoreLevelSystem::Provider)
-            hookLevels(::MmoCoreLevelProvider)
-            hookClasses(MmoCoreClassSystem::Provider)
-            hookClasses(::MmoCoreClassProvider)
-            hookResources(::MmoCoreResourceProvider)
+            levels(::MmoCoreLevelProvider)
+            levelsDeprecated(MmoCoreLevelSystem::Provider)
+            classes(::MmoCoreClassProvider)
+            classesDeprecated(MmoCoreClassSystem::Provider)
+            resources(::MmoCoreResourceProvider)
         }
 
         pluginHooks("Heroes", "com.herocraftonline.heroes.Heroes") {
-            hookLevels(HeroesLevelSystem::Provider)
-            hookLevels(::HeroesLevelProvider)
-            hookClasses(HeroesClassSystem::Provider)
-            hookClasses(::HeroesClassProvider)
-            hookResources(::HeroesResourceProvider)
+            levels(::HeroesLevelProvider)
+            levelsDeprecated(HeroesLevelSystem::Provider)
+            classes(::HeroesClassProvider)
+            classesDeprecated(HeroesClassSystem::Provider)
+            resources(::HeroesResourceProvider)
         }
 
         pluginHooks("CustomItems", "com.jojodmo.customitems.api.CustomItemsAPI") {
-            hookItems(::CustomItemsItemProvider)
-            hookItems(::CustomItemsRegistry)
+            items(::CustomItemsItemProvider)
+            itemsDeprecated(::CustomItemsRegistry)
         }
 
         pluginHooks("MMOItems", "net.Indyuce.mmoitems.MMOItems") {
-            hookItems(::MmoItemsItemProvider)
-            hookItems(::MmoItemsRegistry)
+            items(::MmoItemsItemProvider)
+            itemsDeprecated(::MmoItemsRegistry)
         }
 
         pluginHooks("CraftEngine", "net.momirealms.craftengine.bukkit.api.CraftEngineBlocks") {
-            hookItems(::CraftEngineItemProvider)
-            hookBlocks(::CraftEngineBlockProvider)
+            items(::CraftEngineItemProvider)
+            blocks(::CraftEngineBlockProvider)
         }
 
         pluginHooks("Oraxen", "io.th0rgal.oraxen.api.OraxenBlocks") {
-            hookItems(::OraxenItemProvider)
-            hookBlocks(::OraxenBlockProvider)
+            items(::OraxenItemProvider)
+            blocks(::OraxenBlockProvider)
         }
 
         pluginHooks("Nexo", "com.nexomc.nexo.api.NexoBlocks") {
-            hookItems(::NexoItemProvider)
-            hookBlocks(::NexoBlockProvider)
+            items(::NexoItemProvider)
+            blocks(::NexoBlockProvider)
         }
 
         pluginHooks("MythicMobs", "io.lumine.mythic.bukkit.MythicBukkit") {
-            hookItems(::MythicMobsItemProvider)
+            items(::MythicMobsItemProvider)
         }
 
         pluginHooks("ExecutableItems", "com.ssomar.score.api.executableitems.ExecutableItemsAPI") {
-            hookItems(::ExecutableItemsItemProvider)
+            items(::ExecutableItemsItemProvider)
         }
 
         pluginHooks("EcoItems", "com.willfp.ecoitems.items.EcoItems") {
-            hookItems(::EcoItemsItemProvider)
+            items(::EcoItemsItemProvider)
         }
 
         pluginHooks("AuraSkills", "dev.aurelium.auraskills.api.AuraSkillsApi") {
-            hookLevels(::AuraSkillsLevelProvider)
-            hookResources(::AuraSkillsResourceProvider)
+            levels(::AuraSkillsLevelProvider)
+            resources(::AuraSkillsResourceProvider)
         }
 
         pluginHooks("mcMMO", "com.gmail.nossr50.mcMMO") {
-            hookLevels(::McMmoLevelProvider)
+            levels(::McMmoLevelProvider)
         }
 
         pluginHooks("Jobs", "com.gamingmesh.jobs.Jobs") {
-            hookLevels(::JobsLevelProvider)
+            levels(::JobsLevelProvider)
         }
 
         pluginHooks("Fabled", "studio.magemonkey.fabled.Fabled") {
-            hookLevels(::FabledLevelProvider)
-            hookClasses(::FabledClassProvider)
-            hookResources(::FabledResourceProvider)
+            levels(::FabledLevelProvider)
+            classes(::FabledClassProvider)
+            resources(::FabledResourceProvider)
         }
 
         pluginHooks("ValhallaMMO", "me.athlaeos.valhallammo.ValhallaMMO") {
-            hookLevels(::ValhallaMmoLevelProvider)
+            levels(::ValhallaMmoLevelProvider)
         }
 
         pluginHooks("ItemsAdder", "dev.lone.itemsadder.api.CustomBlock") {
-            hookItems(::ItemsAdderItemProvider)
-            hookBlocks(::ItemsAdderBlockProvider)
+            items(::ItemsAdderItemProvider)
+            blocks(::ItemsAdderBlockProvider)
         }
     }
 
-    private fun pluginHooks(name: String, vararg requiredClasses: String, hooks: () -> Unit) {
+    private fun pluginHooks(name: String, vararg requiredClasses: String, hooks: HooksContext.() -> Unit) {
         val pluginLoaded = Bukkit.getPluginManager().getPlugin(name) != null
         if (!pluginLoaded) return
 
         if (checkClassesLoaded(*requiredClasses)) {
-            Log.i(">>> $name hooks")
-            hooks()
+            namedHooks(name, priority = Normal, hooks)
         } else {
             Log.w("$name is installed, but its API isn't found, so Mimic skips it. This version of $name may be unsupported.")
         }
     }
 
-    //<editor-fold defaultstate="collapsed" desc="hook* methods">
-    @JvmName("hookLevel_deprecated")
-    private fun hookLevels(
-        constructor: () -> BukkitLevelSystem.Provider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerLevelSystem(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    private fun namedHooks(name: String, priority: ServicePriority, hooks: HooksContext.() -> Unit) {
+        val context = HooksContext(this, mimic, priority)
+        hooks(context)
+        val hookedApis = context.hookedApis
+        if (hookedApis.isNotEmpty()) Log.i("Hooked $name: ${hookedApis.joinToString()}")
+    }
+}
+
+private class HooksContext(
+    private val plugin: Plugin,
+    private val mimic: Mimic,
+    private val priority: ServicePriority,
+) {
+
+    /** Names of current APIs registered by these hooks. */
+    val hookedApis = mutableListOf<String>()
+
+    //<editor-fold defaultstate="collapsed" desc="Registration methods">
+    fun levelsDeprecated(constructor: () -> BukkitLevelSystem.Provider) {
+        mimic.registerLevelSystem(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    private fun hookLevels(
-        constructor: () -> LevelProvider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerLevelProvider(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun levels(constructor: () -> LevelProvider) = hookApi("levels") {
+        mimic.registerLevelProvider(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    @JvmName("hookClasses_deprecated")
-    private fun hookClasses(
-        constructor: () -> BukkitClassSystem.Provider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerClassSystem(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun classesDeprecated(constructor: () -> BukkitClassSystem.Provider) {
+        mimic.registerClassSystem(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    private fun hookClasses(
-        constructor: () -> ClassProvider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerClassProvider(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun classes(constructor: () -> ClassProvider) = hookApi("classes") {
+        mimic.registerClassProvider(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    private fun hookResources(
-        constructor: () -> ResourceProvider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerResourceProvider(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun resources(constructor: () -> ResourceProvider) = hookApi("resources") {
+        mimic.registerResourceProvider(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    @Suppress("SameParameterValue")
     @ExperimentalMimicApi
-    private fun hookInventory(
-        constructor: () -> BukkitPlayerInventory.Provider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerPlayerInventoryProvider(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun inventory(constructor: () -> BukkitPlayerInventory.Provider) = hookApi("inventory") {
+        mimic.registerPlayerInventoryProvider(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    private fun hookItems(
-        constructor: () -> ItemProvider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerItemProvider(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun items(constructor: () -> ItemProvider) = hookApi("items") {
+        mimic.registerItemProvider(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    @JvmName("hookItems_deprecated")
-    private fun hookItems(
-        constructor: () -> BukkitItemsRegistry,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerItemsRegistry(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun itemsDeprecated(constructor: () -> BukkitItemsRegistry) {
+        mimic.registerItemsRegistry(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
 
-    private fun hookBlocks(
-        constructor: () -> BlockProvider,
-        priority: ServicePriority = Normal,
-    ) {
-        mimic.registerBlockProvider(constructor.invoke(), MimicApiLevel.CURRENT, this, priority)
+    fun blocks(constructor: () -> BlockProvider) = hookApi("blocks") {
+        mimic.registerBlockProvider(constructor.invoke(), MimicApiLevel.CURRENT, plugin, priority)
     }
     //</editor-fold>
+
+    private inline fun hookApi(api: String, register: () -> MimicService?) {
+        if (register() != null) hookedApis += api
+    }
 }

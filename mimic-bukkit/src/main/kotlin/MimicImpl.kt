@@ -331,7 +331,7 @@ internal class MimicImpl(
         // Register service
         val service = createService()
         if (register(service, plugin, priority)) {
-            Log.i("Successfully registered $apiName '${service.id}' by $plugin")
+            if (plugin != mimicPlugin) Log.i("$apiName '${service.id}' registered by $plugin")
             service
         } else {
             null
