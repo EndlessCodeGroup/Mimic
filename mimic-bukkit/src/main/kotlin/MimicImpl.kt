@@ -6,14 +6,17 @@
 package ru.endlesscode.mimic
 
 import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.server.PluginDisableEvent
+import org.bukkit.event.server.ServerLoadEvent
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.ServicePriority
 import ru.endlesscode.mimic.blocks.BlockProvider
 import ru.endlesscode.mimic.blocks.Blocks
 import ru.endlesscode.mimic.blocks.WrappedBlockProvider
 import ru.endlesscode.mimic.classes.*
+import ru.endlesscode.mimic.command.buildProviderChoiceHints
 import ru.endlesscode.mimic.config.MimicConfig
 import ru.endlesscode.mimic.impl.itemsadder.ItemsAdderItemProvider
 import ru.endlesscode.mimic.impl.mimic.MimicBlocks
@@ -313,6 +316,12 @@ internal class MimicImpl(
         return load(if (isNewApiOnly) "" else preferred)
     }
     // endregion
+
+    // All plugins are enabled by now, so their providers are counted
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onServerLoad(@Suppress("UNUSED_PARAMETER") event: ServerLoadEvent) {
+        buildProviderChoiceHints(config).forEach(Log::i)
+    }
 
     @EventHandler
     fun onPluginDisable(event: PluginDisableEvent) {

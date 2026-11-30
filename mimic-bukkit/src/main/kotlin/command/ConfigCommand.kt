@@ -5,14 +5,12 @@ package ru.endlesscode.mimic.command
 
 import com.mojang.brigadier.arguments.StringArgumentType
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 import ru.endlesscode.mimic.ExperimentalMimicApi
 import ru.endlesscode.mimic.Mimic
+import ru.endlesscode.mimic.config.ConfigProperty
 import ru.endlesscode.mimic.config.MimicConfig
-import ru.endlesscode.mimic.impl.mimic.getBlockProviderIds
-import ru.endlesscode.mimic.impl.mimic.getClassProviderIds
-import ru.endlesscode.mimic.impl.mimic.getItemProviderIds
-import ru.endlesscode.mimic.impl.mimic.getLevelProviderIds
-import ru.endlesscode.mimic.impl.mimic.getResourceProviderIds
+import ru.endlesscode.mimic.impl.mimic.*
 import ru.endlesscode.mimic.impl.vanilla.MinecraftBlockProvider
 import ru.endlesscode.mimic.impl.vanilla.MinecraftItemProvider
 
@@ -32,8 +30,15 @@ internal fun CommandBuilder.configSubcommand(
     config: MimicConfig,
 ) = literal("config") {
     val showConfig = { sender: CommandSender ->
-        val message = buildConfigMessage(mimic, config)
+        val message = buildConfigMessage(mimic, config, isClickable = sender is Player)
         sender.sendMessage(message)
+    }
+    val showChange = { sender: CommandSender, property: ConfigProperty<*> ->
+        if (sender is Player) {
+            showConfig(sender)
+        } else {
+            sender.sendMessage(buildConfigPropertyMessage(mimic, config, property))
+        }
     }
 
     // Show Mimic config
@@ -43,7 +48,7 @@ internal fun CommandBuilder.configSubcommand(
     literal("level-provider") {
         stringSetArgument(VALUE, "level provider", { mimic.getLevelProviderIds() }) { sender, value ->
             config.levelProvider = value
-            showConfig(sender)
+            showChange(sender, MimicConfig.LEVEL_PROVIDER)
         }
     }
 
@@ -51,7 +56,7 @@ internal fun CommandBuilder.configSubcommand(
     literal("class-provider") {
         stringSetArgument(VALUE, "class provider", { mimic.getClassProviderIds() }) { sender, value ->
             config.classProvider = value
-            showConfig(sender)
+            showChange(sender, MimicConfig.CLASS_PROVIDER)
         }
     }
 
@@ -59,7 +64,7 @@ internal fun CommandBuilder.configSubcommand(
     literal("resource-provider") {
         stringSetArgument(VALUE, "resource provider", { mimic.getResourceProviderIds() }) { sender, value ->
             config.resourceProvider = value
-            showConfig(sender)
+            showChange(sender, MimicConfig.RESOURCE_PROVIDER)
         }
     }
 
@@ -68,7 +73,7 @@ internal fun CommandBuilder.configSubcommand(
     literal("inventory-provider") {
         stringSetArgument(VALUE, "inventory provider", { mimic.getAllPlayerInventoryProviders().keys }) { sender, value ->
             config.inventoryProvider = value
-            showConfig(sender)
+            showChange(sender, MimicConfig.INVENTORY_PROVIDER)
         }
     }
 
@@ -82,13 +87,13 @@ internal fun CommandBuilder.configSubcommand(
                 permanentOptions = setOf(MinecraftItemProvider.ID),
             ) { sender, itemProvider ->
                 config.disabledItemProviders += itemProvider
-                showConfig(sender)
+                showChange(sender, MimicConfig.DISABLED_ITEM_PROVIDERS)
             }
         }
         literal(ACTION_REMOVE) {
             stringSetArgument(ITEM_PROVIDER, "disabled item provider", { config.disabledItemProviders }) { sender, itemProvider ->
                 config.disabledItemProviders -= itemProvider
-                showConfig(sender)
+                showChange(sender, MimicConfig.DISABLED_ITEM_PROVIDERS)
             }
         }
     }
@@ -103,13 +108,13 @@ internal fun CommandBuilder.configSubcommand(
                 permanentOptions = setOf(MinecraftBlockProvider.ID),
             ) { sender, blockProvider ->
                 config.disabledBlockProviders += blockProvider
-                showConfig(sender)
+                showChange(sender, MimicConfig.DISABLED_BLOCK_PROVIDERS)
             }
         }
         literal(ACTION_REMOVE) {
             stringSetArgument(BLOCK_PROVIDER, "disabled block provider", { config.disabledBlockProviders }) { sender, blockProvider ->
                 config.disabledBlockProviders -= blockProvider
-                showConfig(sender)
+                showChange(sender, MimicConfig.DISABLED_BLOCK_PROVIDERS)
             }
         }
     }
@@ -118,7 +123,7 @@ internal fun CommandBuilder.configSubcommand(
     literal(ACTION_RELOAD) {
         executesAny { sender, _ ->
             if (!config.reload()) throw commandError("Failed to load config, see the server log for details.")
-            showConfig(sender)
+            if (sender is Player) showConfig(sender) else sender.sendMessage(successText("Config reloaded."))
         }
     }
 
@@ -128,7 +133,7 @@ internal fun CommandBuilder.configSubcommand(
             literal(property.path) {
                 executesAny { sender, _ ->
                     config.reset(property)
-                    showConfig(sender)
+                    showChange(sender, property)
                 }
             }
         }
