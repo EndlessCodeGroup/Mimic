@@ -5,28 +5,37 @@
 
 package ru.endlesscode.mimic
 
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.mockk.every
 import io.mockk.mockk
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Material
 import org.bukkit.entity.Player
 import org.bukkit.event.server.PluginDisableEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.ServicePriority.*
 import ru.endlesscode.mimic.classes.BukkitClassSystem
+import ru.endlesscode.mimic.command.buildConfigMessage
 import ru.endlesscode.mimic.config.MimicConfig
 import ru.endlesscode.mimic.impl.mimic.MimicLevels
 import ru.endlesscode.mimic.impl.mimic.getPrimaryClassProviderId
 import ru.endlesscode.mimic.impl.vanilla.MinecraftLevelProvider
+import ru.endlesscode.mimic.impl.vanilla.MinecraftPlayerInventory
+import ru.endlesscode.mimic.internal.Log
 import ru.endlesscode.mimic.items.BukkitItemsRegistry
 import ru.endlesscode.mimic.items.ItemProvider
-import ru.endlesscode.mimic.level.*
+import ru.endlesscode.mimic.level.BukkitLevelSystem
+import ru.endlesscode.mimic.level.LevelTrack
+import ru.endlesscode.mimic.level.Levels
 import ru.endlesscode.mimic.test.TestClassProvider
 import ru.endlesscode.mimic.test.TestLevelProvider
 import kotlin.test.Test
@@ -38,10 +47,14 @@ internal class MimicImplTest : BukkitTestBase() {
 
     private var preferredLevelProvider = ""
     private var preferredClassProvider = ""
+    private var preferredInventoryProvider = ""
     private val config: MimicConfig = mockk {
         every { levelProvider } answers { preferredLevelProvider }
         every { classProvider } answers { preferredClassProvider }
+        every { resourceProvider } returns ""
+        every { inventoryProvider } answers { preferredInventoryProvider }
         every { disabledItemProviders } returns emptySet()
+        every { disabledBlockProviders } returns emptySet()
     }
 
     // SUT
@@ -78,6 +91,18 @@ internal class MimicImplTest : BukkitTestBase() {
         disabledPlugins += "ThirdParty"
 
         mimic.getLevelSystemProvider().id shouldBe "minecraft"
+    }
+
+    @OptIn(ExperimentalMimicApi::class)
+    @Test
+    fun `when preferred inventory provider is unknown - should warn about it once`() {
+        mimic.registerPlayerInventoryProvider(MinecraftPlayerInventory.Provider(), MimicApiLevel.CURRENT, plugin, Lowest)
+        preferredInventoryProvider = "unknown"
+        val messages = captureLog()
+
+        repeat(2) { mimic.getPlayerInventoryProvider().id shouldBe "minecraft" }
+
+        messages shouldHaveSize 1
     }
 
     @Test
@@ -186,6 +211,83 @@ internal class MimicImplTest : BukkitTestBase() {
     }
 
     @Test
+    fun `when another plugin registers a deprecated service with ID of Mimic integration - should log what is used`() {
+        mimic.registerLevelProvider(levelProvider("hooked"), MimicApiLevel.CURRENT, plugin, Normal)
+        val messages = captureLog()
+
+        mimic.registerLevelSystem(TestLevelSystemProvider("hooked"), MimicApiLevel.CURRENT, thirdParty, High)
+
+        messages shouldContainExactly listOf(
+            "[Deprecated] LevelSystem 'hooked' registered by $thirdParty, overridden by Mimic.\n" +
+                "Please ask ThirdParty authors (Plugin Author) to migrate to LevelProvider."
+        )
+    }
+
+    @Test
+    fun `when another plugin registers a deprecated service - should log how it is available`() {
+        val messages = captureLog()
+
+        mimic.registerLevelSystem(TestLevelSystemProvider("legacy"), MimicApiLevel.CURRENT, thirdParty, Normal)
+
+        messages shouldContainExactly listOf(
+            "[Deprecated] LevelSystem 'legacy' registered by $thirdParty, available as 'legacy:level'.\n" +
+                "Please ask ThirdParty authors (Plugin Author) to migrate to LevelProvider."
+        )
+    }
+
+    @Test
+    fun `when plugin registers both APIs - should not ask to migrate`() {
+        mimic.registerLevelProvider(levelProvider("both"), MimicApiLevel.CURRENT, thirdParty, Normal)
+        val messages = captureLog()
+
+        mimic.registerLevelSystem(TestLevelSystemProvider("both"), MimicApiLevel.CURRENT, thirdParty, Normal)
+
+        messages shouldContainExactly listOf("LevelSystem 'both' registered by $thirdParty")
+    }
+
+    @Test
+    fun `when server is loaded with several providers to choose from - should suggest to choose one`() {
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, High)
+
+        loadServer() shouldContainExactly listOf(
+            "Several plugins provide levels: tracks, custom.\n" +
+                "Mimic tries 'tracks' first. To select the preferred one, run /mimic config"
+        )
+    }
+
+    @Test
+    fun `when server is loaded with a single plugin to choose from - should log nothing`() {
+        mimic.registerClassProvider(classProvider("rpg"), MimicApiLevel.CURRENT, thirdParty, Normal)
+
+        loadServer().shouldBeEmpty()
+    }
+
+    @Test
+    fun `when server is loaded with a provider chosen in config - should log nothing`() {
+        mimic.registerLevelProvider(levelProvider("tracks"), MimicApiLevel.CURRENT, thirdParty, High)
+        preferredLevelProvider = "custom"
+
+        loadServer().shouldBeEmpty()
+    }
+
+    @Test
+    fun `when provider chosen in config is unavailable - should show it crossed out in the config`() {
+        preferredLevelProvider = "unknown"
+
+        val message = configMessage()
+
+        val value = message.withDescendants().single { it.hasDecoration(TextDecoration.STRIKETHROUGH) }
+        plainText(value) shouldBe "unknown"
+    }
+
+    @Test
+    fun `when config is shown to someone who can't click it - should not show reset`() {
+        preferredLevelProvider = "minecraft"
+
+        plainText(configMessage(isClickable = false)) shouldContain "level-provider: minecraft\n"
+    }
+
+    @Test
     fun `when there are no class plugins - should provide permissions only via class system`() {
         mimic.getClassSystemProvider().id shouldBe "permissions"
 
@@ -273,6 +375,32 @@ internal class MimicImplTest : BukkitTestBase() {
         mimic.onPluginDisable(PluginDisableEvent(thirdParty))
 
         mimic.items.getAllItems().shouldBeEmpty()
+    }
+
+    /** Returns messages logged when the server is loaded. */
+    @OptIn(ExperimentalMimicApi::class)
+    private fun loadServer(): List<String> {
+        mimic.registerPlayerInventoryProvider(MinecraftPlayerInventory.Provider(), MimicApiLevel.CURRENT, plugin, Lowest)
+        val messages = captureLog()
+        mimic.onServerLoad(mockk())
+        return messages
+    }
+
+    @OptIn(ExperimentalMimicApi::class)
+    private fun configMessage(isClickable: Boolean = true): Component {
+        mimic.registerPlayerInventoryProvider(MinecraftPlayerInventory.Provider(), MimicApiLevel.CURRENT, plugin, Lowest)
+        return buildConfigMessage(mimic, config, isClickable)
+    }
+
+    private fun plainText(component: Component): String = PlainTextComponentSerializer.plainText().serialize(component)
+
+    private fun Component.withDescendants(): List<Component> =
+        listOf(this) + children().flatMap { it.withDescendants() }
+
+    private fun captureLog(): List<String> {
+        val messages = mutableListOf<String>()
+        Log.init({ _, message, _ -> messages += message.orEmpty() })
+        return messages
     }
 
     private fun List<LevelTrack>.keys() = map { it.key().asString() }

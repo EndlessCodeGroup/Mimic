@@ -42,7 +42,6 @@ private class ProviderSelection(
         get() = if (isConfigured) options - configuredValue else options
 }
 
-@Suppress("DEPRECATION") // The 'permissions' value of the deprecated API is still supported
 @OptIn(ExperimentalMimicApi::class)
 private fun Mimic.getProviderSelections(config: MimicConfig): List<ProviderSelection> = listOf(
     ProviderSelection(

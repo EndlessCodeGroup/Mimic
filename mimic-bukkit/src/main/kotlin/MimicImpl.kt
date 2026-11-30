@@ -1,7 +1,7 @@
 // Copyright (c) 2022 Osip Fatkullin, EndlessCode Group and contributors
 // SPDX-License-Identifier: MIT
 
-@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION") // LevelSystem, ClassSystem and ItemsRegistry APIs are deprecated but still supported
+@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION") // Deprecated APIs are still supported
 
 package ru.endlesscode.mimic
 
@@ -19,22 +19,12 @@ import ru.endlesscode.mimic.classes.*
 import ru.endlesscode.mimic.command.buildProviderChoiceHints
 import ru.endlesscode.mimic.config.MimicConfig
 import ru.endlesscode.mimic.impl.itemsadder.ItemsAdderItemProvider
-import ru.endlesscode.mimic.impl.mimic.MimicBlocks
-import ru.endlesscode.mimic.impl.mimic.MimicClasses
-import ru.endlesscode.mimic.impl.mimic.MimicItems
-import ru.endlesscode.mimic.impl.mimic.MimicItemsRegistry
-import ru.endlesscode.mimic.impl.mimic.MimicLevels
-import ru.endlesscode.mimic.impl.mimic.MimicResources
-import ru.endlesscode.mimic.impl.mimic.PermissionsClassSystem
+import ru.endlesscode.mimic.impl.mimic.*
 import ru.endlesscode.mimic.impl.vanilla.*
 import ru.endlesscode.mimic.internal.Log
 import ru.endlesscode.mimic.internal.authorsMention
 import ru.endlesscode.mimic.inventory.WrappedPlayerInventoryProvider
-import ru.endlesscode.mimic.items.BukkitItemsRegistry
-import ru.endlesscode.mimic.items.ItemProvider
-import ru.endlesscode.mimic.items.ItemsRegistryItemProvider
-import ru.endlesscode.mimic.items.WrappedItemProvider
-import ru.endlesscode.mimic.items.WrappedItemsRegistry
+import ru.endlesscode.mimic.items.*
 import ru.endlesscode.mimic.level.*
 import ru.endlesscode.mimic.resources.ResourceProvider
 import ru.endlesscode.mimic.resources.Resources
@@ -61,6 +51,7 @@ internal class MimicImpl(
         "ClassSystem",
         defaultId = PermissionsClassSystem.ID,
     )
+
     // There is no default class provider, the ID is only reserved, see registerClassSystem
     val classProviders = registry<ClassProvider>(
         "ClassProvider",
@@ -92,18 +83,20 @@ internal class MimicImpl(
         defaultId = MinecraftResourceProvider.ID,
     )
 
-    private val registries =
-        listOf(
-            blockProviders,
-            classSystems,
-            classProviders,
-            playerInventories,
-            itemsRegistries,
-            itemProviders,
-            levelSystems,
-            levelProviders,
-            resourceProviders,
-        )
+    private val registries = listOf(
+        blockProviders,
+        classSystems,
+        classProviders,
+        playerInventories,
+        itemsRegistries,
+        itemProviders,
+        levelSystems,
+        levelProviders,
+        resourceProviders,
+    )
+
+    private val ServiceRegistry<*>.isDeprecated
+        get() = this == classSystems || this == itemsRegistries || this == levelSystems
 
     private fun <T : MimicService> registry(
         apiName: String,
@@ -124,11 +117,13 @@ internal class MimicImpl(
         // Permissions class system isn't bridged: it can't list its classes,
         // and a player may have several classes while a slot holds only one.
         if (classSystem != null && classSystem.id != PermissionsClassSystem.ID) {
-            classProviders.registerBridge(ClassSystemSlotProvider(classSystem), plugin, priority) {
-                "ClassSystem '${classSystem.id}' by $plugin uses deprecated ClassSystem API, " +
-                    "so it is available via Classes API as the single slot '${classSystem.id}:class'. " +
-                    "Please ask ${plugin.authorsMention} to migrate to ClassProvider."
-            }
+            classProviders.registerBridge(
+                bridge = ClassSystemSlotProvider(classSystem),
+                deprecatedApiName = classSystems.apiName,
+                plugin = plugin,
+                priority = priority,
+                availability = "available as slot '${classSystem.id}:class'",
+            )
         }
         return classSystem
     }
@@ -172,16 +167,18 @@ internal class MimicImpl(
 
         // Items registry of ItemsAdder isn't bridged, otherwise its items would have two IDs
         if (itemsRegistry.id == ItemsAdderItemProvider.REGISTRY_ID) {
-            Log.w(
-                "ItemsRegistry 'ia' by $plugin is deprecated and replaced with the 'itemsadder' item provider " +
-                    "built into Mimic. Use 'itemsadder:<item>' instead of 'ia:itemsadder:<item>'."
+            logDeprecation(
+                registration = "${itemsRegistries.apiName} 'ia' registered by $plugin, overridden by Mimic.",
+                advice = "Use 'itemsadder:<item>' instead of 'ia:itemsadder:<item>'.",
             )
         } else {
-            itemProviders.registerBridge(ItemsRegistryItemProvider(itemsRegistry), plugin, priority) {
-                "ItemsRegistry '${itemsRegistry.id}' by $plugin uses deprecated ItemsRegistry API, " +
-                    "so its items are available via Items API as '${itemsRegistry.id}:<item>'. " +
-                    "Please ask ${plugin.authorsMention} to migrate to ItemProvider."
-            }
+            itemProviders.registerBridge(
+                bridge = ItemsRegistryItemProvider(itemsRegistry),
+                deprecatedApiName = itemsRegistries.apiName,
+                plugin = plugin,
+                priority = priority,
+                availability = "items available as '${itemsRegistry.id}:<item>'",
+            )
         }
         return itemsRegistry
     }
@@ -214,11 +211,13 @@ internal class MimicImpl(
             WrappedLevelSystemProvider(provider, plugin)
         }
         if (levelSystem != null) {
-            levelProviders.registerBridge(LevelSystemTrackProvider(levelSystem), plugin, priority) {
-                "LevelSystem '${levelSystem.id}' by $plugin uses deprecated LevelSystem API, " +
-                    "so it is available via Levels API as the single track '${levelSystem.id}:level'. " +
-                    "Please ask ${plugin.authorsMention} to migrate to LevelProvider."
-            }
+            levelProviders.registerBridge(
+                bridge = LevelSystemTrackProvider(levelSystem),
+                deprecatedApiName = levelSystems.apiName,
+                plugin = plugin,
+                priority = priority,
+                availability = "available as '${levelSystem.id}:level'",
+            )
         }
         return levelSystem
     }
@@ -291,15 +290,34 @@ internal class MimicImpl(
     /**
      * Registers the given [bridge] exposing a service of a deprecated API via the new API.
      * A service of the new API with the same ID always takes precedence over it, see [ServiceRegistry].
-     * Logs the [deprecationMessage] if the bridge is registered and isn't built into Mimic.
+     *
+     * Logs registrations of third-party plugins. They are asked to migrate.
      */
     private fun <T : MimicService> ServiceRegistry<T>.registerBridge(
         bridge: T,
+        deprecatedApiName: String,
         plugin: Plugin,
         priority: ServicePriority,
-        deprecationMessage: () -> String,
+        availability: String,
     ) {
-        if (register(bridge, plugin, priority, isBridge = true) && plugin != mimicPlugin) Log.w(deprecationMessage())
+        val isRegistered = register(bridge, plugin, priority, isBridge = true)
+        if (plugin == mimicPlugin) return
+
+        val registration = "$deprecatedApiName '${bridge.id}' registered by $plugin"
+        val migrationRequest = "Please ask ${plugin.authorsMention} to migrate to $apiName."
+        when {
+            isRegistered -> logDeprecation("$registration, $availability.", migrationRequest)
+
+            entries.any { it.service.id == bridge.id && it.plugin == mimicPlugin && !it.isBridge } ->
+                logDeprecation("$registration, overridden by Mimic.", migrationRequest)
+
+            // A plugin provides the ID in the new API too, so there is nothing to ask for
+            else -> Log.i(registration)
+        }
+    }
+
+    private fun logDeprecation(registration: String, advice: String) {
+        Log.w("[Deprecated] $registration\n$advice")
     }
 
     /**
@@ -312,7 +330,7 @@ internal class MimicImpl(
     ): T {
         if (preferred.isEmpty()) return load(preferred)
         val isNewApiOnly = enabledEntries.none { it.service.id == preferred } &&
-            newApiRegistry.enabledEntries.any { it.service.id == preferred }
+                newApiRegistry.enabledEntries.any { it.service.id == preferred }
         return load(if (isNewApiOnly) "" else preferred)
     }
     // endregion
@@ -340,7 +358,7 @@ internal class MimicImpl(
         // Register service
         val service = createService()
         if (register(service, plugin, priority)) {
-            if (plugin != mimicPlugin) Log.i("$apiName '${service.id}' registered by $plugin")
+            if (plugin != mimicPlugin && !isDeprecated) Log.i("$apiName '${service.id}' registered by $plugin")
             service
         } else {
             null
@@ -370,8 +388,10 @@ internal class MimicImpl(
 
         if (preferred.isEmpty()) return defaultService
         return services.find { it.id == preferred } ?: run {
-            Log.w("$apiName with id '$preferred' not found, will be used '${defaultService.id}' instead.")
-            Log.w("Please specify any of known implementations: ${services.map { it.id }}.")
+            warnings.warn("unknown-preferred-service:$preferred") {
+                "$apiName with id '$preferred' not found, will be used '${defaultService.id}' instead.\n" +
+                        "Please specify any of known implementations: ${services.map { it.id }}."
+            }
             defaultService
         }
     }
