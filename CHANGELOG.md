@@ -27,6 +27,10 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
   Unlike `getClasses(player)`, it asks only the plugin of the slot.
 - **Changed:** Changes of levels, classes and resources, and `Blocks` methods taking a block, throw `IllegalStateException` off the thread owning the player or block, on Paper too.
 
+### Integrations
+
+- **Fixed:** The name of `auraskills:mana` ignoring AuraSkills messages ([#132](https://github.com/EndlessCodeGroup/Mimic/issues/132)).
+
 ### Plugin changes
 
 - Added [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) expansion `mimic` with placeholders for levels, classes and resources ([#109](https://github.com/EndlessCodeGroup/Mimic/issues/109)).

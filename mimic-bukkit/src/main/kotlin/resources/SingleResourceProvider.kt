@@ -13,20 +13,25 @@ import ru.endlesscode.mimic.resources.ResourceProvider.ResourceDefinition
  */
 internal abstract class SingleResourceProvider : ResourceProvider {
 
-    final override val allResources: Collection<ResourceDefinition> = listOf(MANA)
+    final override val allResources: Collection<ResourceDefinition> get() = listOf(mana)
 
-    final override fun getPrimaryResource(player: Player): ResourceDefinition = MANA
+    final override fun getPrimaryResource(player: Player): ResourceDefinition = mana
 
     final override fun getState(player: Player, resourceId: String): ResourceState? =
-        if (resourceId == MANA.id) getState(player) else null
+        if (resourceId == MANA_ID) getState(player) else null
 
     final override fun setAmount(player: Player, resourceId: String, amount: Double): Boolean =
-        resourceId == MANA.id && setAmount(player, amount)
+        resourceId == MANA_ID && setAmount(player, amount)
 
     abstract fun getState(player: Player): ResourceState?
     open fun setAmount(player: Player, amount: Double): Boolean = false
 
+    /** Read on each access, as plugins may load and reload their names after the provider is created. */
+    protected open val manaName: Component get() = Component.text("Mana")
+
+    private val mana: ResourceDefinition get() = ResourceDefinition(MANA_ID, manaName)
+
     private companion object {
-        val MANA = ResourceDefinition("mana", Component.text("Mana"))
+        const val MANA_ID = "mana"
     }
 }

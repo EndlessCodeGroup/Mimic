@@ -4,6 +4,8 @@
 package ru.endlesscode.mimic.impl.auraskills
 
 import dev.aurelium.auraskills.api.user.SkillsUser
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.entity.Player
 import ru.endlesscode.mimic.resources.ResourceState
 import ru.endlesscode.mimic.resources.SingleResourceProvider
@@ -15,6 +17,14 @@ internal class AuraSkillsResourceProvider(
 
     override val id: String = ID
     override val isEnabled: Boolean get() = auraSkills.isEnabled
+
+    override val manaName: Component
+        get() {
+            val messages = auraSkills.api.messageManager
+            val name = messages.getMessage(MANA_NAME_PATH, messages.defaultLanguage)
+            // AuraSkills returns the path of a missing message
+            return if (name == MANA_NAME_PATH) super.manaName else LEGACY_SERIALIZER.deserialize(name)
+        }
 
     override fun getState(player: Player): ResourceState? {
         val user = player.loadedUser() ?: return null
@@ -33,5 +43,14 @@ internal class AuraSkillsResourceProvider(
 
     companion object {
         const val ID = "auraskills"
+
+        private const val MANA_NAME_PATH = "units.mana"
+
+        // Messages are already colored by AuraSkills
+        private val LEGACY_SERIALIZER = LegacyComponentSerializer.builder()
+            .character(LegacyComponentSerializer.SECTION_CHAR)
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build()
     }
 }
