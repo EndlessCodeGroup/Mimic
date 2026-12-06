@@ -28,6 +28,7 @@ internal fun Plugin.initMetrics(mimic: MimicImpl) {
     metrics.addCustomChart(DrilldownPie("item_providers") { registryChartData(mimic.itemProviders) })
     metrics.addCustomChart(DrilldownPie("block_providers") { registryChartData(mimic.blockProviders) })
     metrics.addCustomChart(SimplePie("inventory_provider") { mimic.getPlayerInventoryProvider().id })
+    metrics.addCustomChart(DrilldownPie("api_usage") { apiUsageChartData(mimic) })
     metrics.addCustomChart(DrilldownPie("dependent_plugins") { dependentPluginsChartData() })
 }
 
@@ -56,6 +57,20 @@ private fun Plugin.registryChartData(registry: ServiceRegistry<*>): Map<String, 
         }
         .ifEmpty { NONE_CHART_DATA }
 }
+
+/** Maps APIs having enabled services besides the default one to the number of such services. */
+private fun apiUsageChartData(mimic: MimicImpl): Map<String, Map<String, Int>> =
+    mapOf(
+        "levels" to mimic.levelProviders,
+        "classes" to mimic.classProviders,
+        "resources" to mimic.resourceProviders,
+        "items" to mimic.itemProviders,
+        "blocks" to mimic.blockProviders,
+    )
+        .mapValues { (_, registry) -> registry.enabledEntries.count { it.service.id != registry.defaultId } }
+        .filterValues { it > 0 }
+        .mapValues { (_, count) -> mapOf(count.toString() to 1) }
+        .ifEmpty { NONE_CHART_DATA }
 
 /** Maps names of plugins declaring a dependency on this plugin to their versions. */
 private fun Plugin.dependentPluginsChartData(): Map<String, Map<String, Int>> {
