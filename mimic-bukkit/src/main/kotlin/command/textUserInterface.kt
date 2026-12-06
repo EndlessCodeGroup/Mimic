@@ -94,8 +94,9 @@ internal fun TextComponent.Builder.appendNamedId(name: Component, id: String) {
     )
 }
 
-/** Appends the header separating this message from the previous ones. */
+/** Appends the header after an empty line, separating this message from the previous ones. */
 internal fun TextComponent.Builder.appendHeader(title: String) {
+    appendLine()
     appendLine("----[ $title ]----", HEADER_COLOR)
 }
 
@@ -218,11 +219,11 @@ internal fun executedCommand(label: String, command: String, description: String
 
 private fun descriptionText(description: String) = Component.text(description, SECONDARY_COLOR)
 
-/** Appends the line with clickable [commands]. */
+/** Appends the line with clickable [commands] after an empty line, separating them from the content. */
 internal fun TextComponent.Builder.appendCommands(vararg commands: CommandHint) {
-    appendKey("Commands:")
-    for (command in commands) {
-        append(" ")
+    appendLine()
+    commands.forEachIndexed { index, command ->
+        if (index != 0) append(" ")
         appendCommand(command)
     }
 }
