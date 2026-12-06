@@ -825,9 +825,67 @@ public class MyLevelProvider implements LevelProvider {
 ```
 </details>
 
+<details>
+<summary>Resource provider example</summary>
+
+```java
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import ru.endlesscode.mimic.resources.ResourceProvider;
+import ru.endlesscode.mimic.resources.ResourceState;
+
+import java.util.Collection;
+import java.util.List;
+
+public class MyResourceProvider implements ResourceProvider {
+
+    private static final ResourceDefinition MANA = new ResourceDefinition("mana", Component.text("Mana"));
+
+    @NotNull
+    @Override
+    public String getId() {
+        return "myplugin";
+    }
+
+    @NotNull
+    @Override
+    public Collection<ResourceDefinition> getAllResources() {
+        return List.of(MANA);
+    }
+
+    @Nullable
+    @Override
+    public ResourceDefinition getPrimaryResource(@NotNull Player player) {
+        return MANA; // The resource the player spends on abilities by default
+    }
+
+    @Nullable
+    @Override
+    public ResourceState getState(@NotNull Player player, @NotNull String resourceId) {
+        MyPlayerData data = MyPlayers.getData(player);
+        // No state if the resource is unknown or the player's data isn't loaded yet
+        if (data == null || !resourceId.equals(MANA.getId())) return null;
+        return ResourceState.of(data.getMana(), data.getMaxMana());
+    }
+
+    // Optional, skip it if your plugin can't change the amount right away.
+    @Override
+    public boolean setAmount(@NotNull Player player, @NotNull String resourceId, double amount) {
+        MyPlayerData data = MyPlayers.getData(player);
+        if (data == null || !resourceId.equals(MANA.getId())) return false;
+        data.setMana(amount);
+        return true;
+    }
+}
+```
+</details>
+
 A level provider returns track IDs without the plugin part: `mining`, and Mimic turns it into `myplugin:mining`.
 See [LevelProvider] for the rules about track IDs, unloaded data and threading.
 A class provider does the same with slot and class IDs, see [ClassProvider].
+A resource provider does the same with resource IDs, see [ResourceProvider].
 
 When you've implemented API, register it in method **`onLoad`** of your plugin.
 Add Mimic to `depend` or `softdepend` in your `plugin.yml`, so it is loaded before your plugin.
