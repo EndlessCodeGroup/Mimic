@@ -8,17 +8,17 @@ All Mimic APIs should implement [MimicService].
 
 Available services:
 - [LevelProvider]
-- [BukkitLevelSystem.Provider] *(deprecated, use [LevelProvider])*
 - [ClassProvider]
-- [BukkitClassSystem.Provider] *(deprecated, use [ClassProvider])*
 - [ResourceProvider]
-- [BukkitPlayerInventory.Provider] *(experimental)*
 - [ItemProvider]
-- [BukkitItemsRegistry] *(deprecated, use [ItemProvider])*
 - [BlockProvider]
+- [BukkitPlayerInventory.Provider] *(experimental)*
 
+> [!Warning]
 > Experimental APIs may change in future versions.
 > In Kotlin, they require opt-in with `@OptIn(ExperimentalMimicApi::class)`.
+
+Updating code that uses deprecated Mimic APIs? See the [migration guide](MIGRATION.md).
 
 ### How to use Mimic APIs?
 
@@ -40,8 +40,9 @@ private boolean checkMimicEnabled() {
 }
 ```
 
-Sections below are marked with the API level they require, like ![API level 0.12+][since-0.12].
-Check it with `MimicApiLevel.checkApiLevel` before using the API.
+> [!Tip]
+> Sections below are marked with the API level they require, like ![API level 0.12+][since-0.12].
+> Check it with `MimicApiLevel.checkApiLevel` before using the API.
 
 If you want to make Mimic hard dependency for your plugin, you can add it to the `depend` list in `plugin.yml`.
 Another way is to add it to `softdepend` and show a clear error message to the server owner what they should do:
@@ -178,10 +179,6 @@ The path may contain lowercase letters, digits, `.`, `_`, `-` and `/`.
 The namespace is required, because different plugins may have values with the same name.
 See details in [Item IDs](#item-ids), [Block IDs](#block-ids), [Track IDs](#track-ids), [Class IDs](#class-ids) and [Resource IDs](#resource-ids).
 
-> The deprecated `ItemsRegistry` API still searches an item ID without namespace, or with the `mimic` namespace, over all plugins.
-> It also accepts item IDs with uppercase letters (`minecraft:DIAMOND_SWORD`), with more than one `:` (`craftengine:default:palm_log`)
-> and MMOItems IDs without item type (`mmoitems:excalibur`), but logs a warning.
-
 #### IDs from configs
 
 [![API level 0.12+][since-0.12]][api-level]
@@ -285,7 +282,7 @@ A change returns `true` if it was requested, and `false` if the plugin doesn't s
 
 See [Levels] for the rules: which players are supported, what `null` and `false` mean, caching and threading.
 
-#### Built-in tracks
+#### Built-in integrations
 
 | Plugin                                   | Tracks                                                                                |
 |------------------------------------------|---------------------------------------------------------------------------------------|
@@ -297,8 +294,6 @@ See [Levels] for the rules: which players are supported, what `null` and `false`
 | `jobs`                                   | Joined jobs: `miner`, `woodcutter`, … Primary: `total`, the read-only sum of job levels |
 | `fabled`                                 | Class groups: `class`, `race`, … Primary: the group of the main class                 |
 | `valhallammo`                            | Skills: `mining`, `light_armor`, … Primary: `power`, the Power skill                  |
-
-Plugins that still use the deprecated [BukkitLevelSystem] are available the same way, as the single track `<id>:level`.
 
 ### Classes
 
@@ -321,8 +316,6 @@ If you read class IDs from your config, look them up with `lookupClass`, see [ID
 ```java
 Key classId = classes.lookupClass(config.getString("class", "")).getFoundId(); // null if the class isn't found
 ```
-
-Classes of plugins using the deprecated [BukkitClassSystem] are missing from `getAllClasses()`, so `lookupClass` doesn't find them, see [Built-in classes](#built-in-classes).
 
 Look up slot IDs the same way with `classes.lookupSlot(value)`.
 
@@ -367,23 +360,13 @@ A change returns `true` if it was requested, and `false` if the plugin doesn't s
 
 See [Classes] for the rules: which players are supported, what `null` and `false` mean, caching and threading.
 
-#### Built-in classes
+#### Built-in integrations
 
 | Plugin                                  | Slots                                   | Class level track     |
 |-----------------------------------------|-----------------------------------------|-----------------------|
 | `mmocore`                               | `class`                                 | `mmocore:level`       |
 | `heroes`                                | Primary: `primary`. `secondary`, `race` | The same as the class |
 | `fabled`                                | Class groups: `class`, `race`, …        | The same as the slot  |
-
-Plugins that use the deprecated [BukkitClassSystem] are available as the single slot `<id>:class` holding the primary class.
-Class names are converted to IDs: `Arcane Mage` becomes `arcane_mage`.
-The built-in `permissions` class system is the exception: it is available only via the deprecated API,
-because it can't list its classes and a player may have several of them.
-So without a class plugin there are no slots and classes, and `getPrimaryClass()` returns `null`.
-
-The old API has limits:
-- It can't list classes, so its classes are missing from `getAllClasses()`. Don't reject such class IDs in your config validation.
-- It has no subclasses, class levels and class changes, and only the primary class is available.
 
 ### Resources
 
@@ -451,7 +434,7 @@ Plugins storing whole numbers round amounts down, so `take` may take a bit more 
 See [Resources] for the rules: which players are supported, what `null` and `false` mean, caching and threading.
 To make resources of your plugin available, implement [ResourceProvider]: only reading the state and setting the amount.
 
-#### Built-in resources
+#### Built-in integrations
 
 | Plugin       | Resources                                 | Values        |
 |--------------|-------------------------------------------|---------------|
@@ -529,24 +512,6 @@ Each call returns a new stack, so it is safe to change it.
 - Item IDs may be unknown until their plugins finish loading, and may change when a plugin reloads.
   Don't keep created stacks across reloads.
 - A payload is passed only to the plugin named by the item ID. Plugins taking no payload ignore it.
-
-#### Migration from ItemsRegistry
-
-`ItemsRegistry` API is deprecated but keeps working: every registered items registry is available via [Items],
-and `Mimic.getItemsRegistry()` shows items of all item providers.
-
-| ItemsRegistry                        | Items                                               |
-|--------------------------------------|-----------------------------------------------------|
-| `getItem(id, payload, amount)`       | `createItem(id, amount, player, payload)`           |
-| `getItemId(item)`                    | `getItemId(item)`                                   |
-| `isSameItem(item, id)`               | `isItem(item, id)`                                  |
-| `isItemExists(id)`                   | `hasItem(id)`                                       |
-| `getKnownIds()`                      | `getAllItems()`                                     |
-
-- IDs are `Key`s with a required namespace. To keep accepting IDs without a namespace in your configs,
-  look them up in `getAllItems()` yourself.
-- MMOItems IDs include the item type: `mmoitems:sword/excalibur` instead of `mmoitems:excalibur`.
-- The payload is a `String`.
 
 ### Blocks
 
@@ -891,10 +856,8 @@ In game, check `/mimic <api>`, for example `/mimic levels`: it shows loaded prov
 Each ID belongs to a single implementation.
 If your plugin registers an implementation with the same ID as a Mimic built-in integration, yours replaces the built-in one.
 So you can ship the integration with your plugin and keep it up to date.
-An implementation of a deprecated API doesn't replace a built-in implementation of the API replacing it:
-an `ItemsRegistry` with the ID `mmoitems` doesn't replace the built-in `mmoitems` item provider.
 If two plugins register the same ID, the one with higher priority is used.
-IDs of the default implementations (`mimic`, `minecraft`, `permissions`) are reserved.
+The IDs `mimic`, `minecraft` and `permissions` are reserved.
 An ID may contain latin letters, digits, `.`, `_` and `-`.
 Mimic lowercases it, and uses the name of your plugin if the ID is empty.
 
@@ -903,18 +866,13 @@ Mimic lowercases it, and uses the name of your plugin if the ID is empty.
 > Plugins should be able to get services in **`onEnable`** and all services should be already registered.
 
 [MimicService]: ../mimic-api/src/main/kotlin/MimicService.kt
-[BukkitLevelSystem.Provider]: src/main/kotlin/level/BukkitLevelSystem.kt
-[BukkitLevelSystem]: src/main/kotlin/level/BukkitLevelSystem.kt
 [Levels]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.level/-levels/index.html
 [LevelProvider]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.level/-level-provider/index.html
 [Classes]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.classes/-classes/index.html
 [ClassProvider]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.classes/-class-provider/index.html
 [Resources]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.resources/-resources/index.html
 [ResourceProvider]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.resources/-resource-provider/index.html
-[BukkitClassSystem.Provider]: src/main/kotlin/classes/BukkitClassSystem.kt
-[BukkitClassSystem]: src/main/kotlin/classes/BukkitClassSystem.kt
 [BukkitPlayerInventory.Provider]: src/main/kotlin/inventory/BukkitPlayerInventory.kt
-[BukkitItemsRegistry]: src/main/kotlin/items/BukkitItemsRegistry.kt
 [Items]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.items/-items/index.html
 [ItemProvider]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.items/-item-provider/index.html
 [Blocks]: https://endlesscodegroup.github.io/Mimic/mimic-bukkit-api/ru.endlesscode.mimic.blocks/-blocks/index.html

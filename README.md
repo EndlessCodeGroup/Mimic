@@ -64,7 +64,6 @@ Commands without arguments show info and list available subcommands: click a sub
 
 Commands accept IDs written [like in configs](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit-api/README.md#ids-from-configs):
 letter case doesn't matter, and the namespace may be omitted if only one plugin has this name.
-Classes of plugins that can't list their classes need the full ID.
 
 To check a value from a config, use `lookup`, which takes the value with spaces too, like `/mimic items lookup Diamond Sword`.
 It is available as `levels lookup`, `resources lookup`, `classes lookup class`, `classes lookup slot`, `items lookup` and `blocks lookup`.
@@ -107,15 +106,12 @@ dependencies {
 
 - [Levels] - API to work with player's levels: classes, skills, professions or jobs a player levels up in.
   Makes it possible to use levels from several plugins at once.
-- [LevelSystem] *(deprecated, use [Levels])* - API to work with player's single level and experience points.
 - [Classes] - API to work with player's classes: classes and races held in class slots, with subclasses and class levels.
   Makes it possible to use classes from several plugins at once.
-- [ClassSystem] *(deprecated, use [Classes])* - API to work with player's classes.
 - [Resources] - API to work with player's resources: mana, stamina and similar. Read them, take costs, give them back.
-- [PlayerInventory] *(experimental)* - API to access player's inventories content.
 - [Items] - API to create and identify vanilla items and custom items created with plugins.
-- [ItemsRegistry] *(deprecated, use [Items])* - API to create and validate custom items created with plugins.
 - [Blocks] - API to identify, set and break vanilla blocks and custom blocks created with plugins.
+- [PlayerInventory] *(experimental)* - API to access player's inventories content.
 
 ### Guides
 
@@ -155,12 +151,9 @@ I review the code before it is merged.
 [Gradle]: https://gradle.org/
 [Maven]: https://maven.apache.org/
 
-[LevelSystem]: mimic-api/src/main/kotlin/level/LevelSystem.kt
 [Levels]: mimic-bukkit-api/src/main/kotlin/level/Levels.kt
 [Classes]: mimic-bukkit-api/src/main/kotlin/classes/Classes.kt
-[ClassSystem]: mimic-api/src/main/kotlin/classes/ClassSystem.kt
 [Resources]: mimic-bukkit-api/src/main/kotlin/resources/Resources.kt
 [PlayerInventory]: mimic-api/src/main/kotlin/inventory/PlayerInventory.kt
 [Items]: mimic-bukkit-api/src/main/kotlin/items/Items.kt
-[ItemsRegistry]: mimic-api/src/main/kotlin/items/ItemsRegistry.kt
 [Blocks]: mimic-bukkit-api/src/main/kotlin/blocks/Blocks.kt

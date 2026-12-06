@@ -39,7 +39,6 @@ Commands without arguments show info and list available subcommands: click a sub
 
 Commands accept IDs written [like in configs](../mimic-bukkit-api/README.md#ids-from-configs):
 letter case doesn't matter, and the namespace may be omitted if only one plugin has this name.
-Classes of plugins that can't list their classes need the full ID.
 
 To check a value from a config, use `lookup`, which takes the value with spaces too, like `/mimic items lookup Diamond Sword`.
 It is available as `levels lookup`, `resources lookup`, `classes lookup class`, `classes lookup slot`, `items lookup` and `blocks lookup`.
@@ -104,9 +103,6 @@ You can find code of all built-in implementations [here](src/main/kotlin/impl).
 Items of all providers are available via [Items], with the provider ID as a namespace of item IDs.
 The namespace is required.
 An item belongs to the provider with the highest priority that recognizes it, vanilla items belong to `minecraft`.
-
-> The deprecated [ItemsRegistry][MimicItemsRegistry] API also accepts item ID without a namespace or with the `mimic` namespace
-> and searches it over all providers. Plugins using this API accept MMOItems IDs without item type too, if only one type has the item.
 
 | Plugin                             | ID format                      | Payload          | Notes                                                                |
 |------------------------------------|--------------------------------|------------------|----------------------------------------------------------------------|
@@ -174,7 +170,6 @@ Variants of a directional block and their items have the ID of their parent bloc
 [BlockProvider]: ../mimic-bukkit-api/src/main/kotlin/blocks/BlockProvider.kt
 [Blocks]: ../mimic-bukkit-api/src/main/kotlin/blocks/Blocks.kt
 [MinecraftBlockProvider]: src/main/kotlin/impl/vanilla/MinecraftBlockProvider.kt
-[MimicItemsRegistry]: src/main/kotlin/impl/mimic/MimicItemsRegistry.kt
 [ItemProvider]: ../mimic-bukkit-api/src/main/kotlin/items/ItemProvider.kt
 [Items]: ../mimic-bukkit-api/src/main/kotlin/items/Items.kt
 [MinecraftItemProvider]: src/main/kotlin/impl/vanilla/MinecraftItemProvider.kt
