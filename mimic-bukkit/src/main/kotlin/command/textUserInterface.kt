@@ -15,12 +15,12 @@ import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendClickable
 import ru.endlesscode.mimic.internal.appendLine
 import ru.endlesscode.mimic.internal.text
-import java.util.Locale
+import java.util.*
 
 // Colors used in command messages. Each color has a single meaning.
 private val HEADER_COLOR = NamedTextColor.GOLD
-private val KEY_COLOR = NamedTextColor.AQUA
-private val VALUE_COLOR = NamedTextColor.WHITE
+internal val KEY_COLOR = NamedTextColor.AQUA
+internal val VALUE_COLOR = NamedTextColor.WHITE
 private val ID_COLOR = NamedTextColor.GREEN
 private val ACTION_COLOR = NamedTextColor.YELLOW
 internal val SECONDARY_COLOR = NamedTextColor.GRAY
@@ -51,6 +51,9 @@ internal fun TextComponent.Builder.appendKey(key: String) = append(key, KEY_COLO
 
 /** Appends a value highlighted inside of secondary text. */
 internal fun TextComponent.Builder.appendValue(value: String) = append(value, VALUE_COLOR)
+
+/** Appends the placeholder shown instead of an absent value. */
+internal fun TextComponent.Builder.appendNone() = append("none", SECONDARY_COLOR)
 
 /** Appends underlined [label] running the [command] on click. */
 internal fun TextComponent.Builder.appendAction(label: String, hint: String, command: String) {
@@ -138,7 +141,7 @@ internal fun TextComponent.Builder.appendProviderValues(
             }
             // Only the deprecated API can't list values, other providers just have none
             provider.isBridge -> append("not listed (old API)", SECONDARY_COLOR)
-            else -> append("none", SECONDARY_COLOR)
+            else -> appendNone()
         }
         appendLine()
     }
@@ -225,9 +228,9 @@ internal fun TextComponent.Builder.appendCommands(vararg commands: CommandHint) 
 }
 
 /** Appends the line with the [provider] ID and a button opening Mimic config to change it. */
-internal fun TextComponent.Builder.appendProviderStat(key: String, provider: String) {
+internal fun TextComponent.Builder.appendProviderStat(key: String, provider: String?) {
     appendKey("$key: ")
-    appendValue(provider)
+    if (provider == null) appendNone() else appendValue(provider)
     append(" ")
     appendCommand(executedCommand("change", "/$COMMAND_NAME config", "Select another provider in Mimic config"))
     appendLine()
@@ -235,13 +238,14 @@ internal fun TextComponent.Builder.appendProviderStat(key: String, provider: Str
 
 /** Appends clickable [command] label showing its usage and description on hover. */
 private fun TextComponent.Builder.appendCommand(command: CommandHint) {
-    val hover = text {
-        appendLine(command.usage, ACTION_COLOR)
-        append(command.description)
-    }
     append(
         Component.text("[${command.label}]", ACTION_COLOR)
-            .hoverEvent(HoverEvent.showText(hover))
+            .hoverEvent(HoverEvent.showText(command.hover()))
             .clickEvent(command.clickEvent)
     )
+}
+
+internal fun CommandHint.hover(): Component = text {
+    appendLine(usage, ACTION_COLOR)
+    append(description)
 }

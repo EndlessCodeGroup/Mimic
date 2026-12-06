@@ -119,9 +119,9 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
 
         val message = text {
             appendHeader("Mimic Resources")
-            appendProviderStat("Resource provider", primaryResource?.key()?.namespace() ?: "none")
+            appendProviderStat("Resource provider", primaryResource?.key()?.namespace())
             appendKey("${target.name}'s primary resource: ")
-            if (primaryResource == null) appendValue("none") else appendResource(resources, target, primaryResource)
+            if (primaryResource == null) appendNone() else appendResource(resources, target, primaryResource)
             appendLine()
             if (otherResources.isNotEmpty()) {
                 appendKey("Other resources:")
@@ -145,7 +145,7 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
 private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, _ ->
     val message = text {
         appendHeader("Mimic Resources")
-        appendProviderStat("Resource provider", mimic.getPrimaryResourceProviderId() ?: "none")
+        appendProviderStat("Resource provider", mimic.getPrimaryResourceProviderId())
         appendProviderValues(
             providers = mimic.getNamespacedResourceProviders(),
             ids = mimic.resources.resourceIds(),
@@ -194,7 +194,7 @@ private fun TextComponent.Builder.appendResource(resources: Resources, player: P
     appendNamedId(resource.name(), resource.key().asString())
     append(" ")
     val state = resources.getState(player, resource.key())
-    if (state == null) appendValue("none") else appendState(state)
+    if (state == null) appendNone() else appendState(state)
 }
 
 /** Appends state like `15 / 20`, the maximum is secondary. */

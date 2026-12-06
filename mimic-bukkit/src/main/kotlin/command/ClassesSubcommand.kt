@@ -113,7 +113,7 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
             appendHeader("Mimic Classes")
             appendProviderStat("Class provider", providerId)
             appendKey("${target.name}'s primary class: ")
-            if (primaryClass == null) appendValue("none") else appendClass(primaryClass)
+            if (primaryClass == null) appendNone() else appendClass(primaryClass)
             appendLine()
             if (otherClasses.isNotEmpty()) {
                 appendKey("Other classes:")
@@ -143,7 +143,7 @@ private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sen
     } else {
         text {
             appendHeader("Mimic Classes")
-            appendProviderStat("Class provider", mimic.getPrimaryClassProviderId() ?: "none")
+            appendProviderStat("Class provider", mimic.getPrimaryClassProviderId())
             appendProviderValues(
                 providers = mimic.getNamespacedClassProviders(),
                 ids = mimic.classes.classIds(),

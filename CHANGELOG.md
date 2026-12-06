@@ -40,6 +40,7 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
     `/mimic items find` and `/mimic blocks find` are now their aliases, so they show the lookup status.
   - New `/mimic config reload` command applies changes made in `config.yml` without a restart.
   - Better UX when using `/mimic config` from the server console.
+  - `/mimic` lists registered providers for all APIs
 - **Changed:** `/mimic levels|classes|resources|inventory` show the providers.
   Use their `info` subcommand to see a player's data, and add the player's name when running it from the console.
 - **Fixed:** `config.yml` being overwritten if it can't be loaded.

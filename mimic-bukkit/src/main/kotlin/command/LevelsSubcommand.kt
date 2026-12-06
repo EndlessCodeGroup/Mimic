@@ -108,9 +108,9 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
 
         val message = text {
             appendHeader("Mimic Levels")
-            appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId() ?: "none")
+            appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId())
             appendKey("${target.name}'s primary track: ")
-            if (primaryTrack == null) appendValue("none") else appendTrack(levels, target, primaryTrack)
+            if (primaryTrack == null) appendNone() else appendTrack(levels, target, primaryTrack)
             appendLine()
             if (otherTracks.isNotEmpty()) {
                 appendKey("Other tracks:")
@@ -134,7 +134,7 @@ private fun infoCommandExecutor(plugin: Plugin, mimic: Mimic): CommandAction<Com
 private fun overviewExecutor(mimic: Mimic): CommandAction<CommandSender> = { sender, _ ->
     val message = text {
         appendHeader("Mimic Levels")
-        appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId() ?: "none")
+        appendProviderStat("Level provider", mimic.getPrimaryLevelProviderId())
         appendProviderValues(
             providers = mimic.getNamespacedLevelProviders(),
             ids = mimic.levels.trackIds(),

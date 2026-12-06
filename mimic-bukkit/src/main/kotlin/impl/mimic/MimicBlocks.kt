@@ -6,14 +6,10 @@ package ru.endlesscode.mimic.impl.mimic
 import net.kyori.adventure.key.Key
 import org.bukkit.block.Block
 import org.bukkit.inventory.ItemStack
-import ru.endlesscode.mimic.LookupResult
-import ru.endlesscode.mimic.Mimic
-import ru.endlesscode.mimic.ServiceEntry
-import ru.endlesscode.mimic.ServiceRegistry
+import ru.endlesscode.mimic.*
 import ru.endlesscode.mimic.blocks.BlockProvider
 import ru.endlesscode.mimic.blocks.Blocks
 import ru.endlesscode.mimic.blocks.DropsConsumer
-import ru.endlesscode.mimic.call
 import ru.endlesscode.mimic.internal.Log
 import ru.endlesscode.mimic.internal.checkOwningThread
 
@@ -97,4 +93,7 @@ private fun DropsConsumer.dropAllOnFailure() = DropsConsumer { drops ->
 }
 
 /** IDs of all registered block providers, the values of `disabled-block-providers` config option. */
-internal fun Mimic.getBlockProviderIds(): Set<String> = (blocks as MimicBlocks).providers.allIds
+internal fun Mimic.getBlockProviderIds(): Set<String> = getNamespacedBlockProviders().allIds
+
+/** All registered block providers, to tell which of them are in use. */
+internal fun Mimic.getNamespacedBlockProviders(): NamespacedProviders<*> = (blocks as MimicBlocks).providers
