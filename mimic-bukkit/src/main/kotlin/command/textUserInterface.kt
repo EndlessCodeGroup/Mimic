@@ -63,6 +63,15 @@ internal fun TextComponent.Builder.appendAction(label: String, hint: String, com
     })
 }
 
+/** Appends underlined [label] opening the [url] on click. */
+internal fun TextComponent.Builder.appendLink(label: String, url: String) {
+    append(
+        Component.text(label, ACTION_COLOR, TextDecoration.UNDERLINED)
+            .hoverEvent(HoverEvent.showText(Component.text(url)))
+            .clickEvent(ClickEvent.openUrl(url))
+    )
+}
+
 /** Appends [positive] text in green if [isPositive], otherwise appends [negative] text in red. */
 internal fun TextComponent.Builder.appendVerdict(isPositive: Boolean, positive: String, negative: String) {
     if (isPositive) {

@@ -1,0 +1,207 @@
+{
+  "pagination": {
+    "count": 2,
+    "limit": 25,
+    "offset": 0
+  },
+  "result": [
+    {
+      "createdAt": "2026-11-24T22:41:33.788199Z",
+      "id": 34724,
+      "projectId": 7755,
+      "name": "0.11.0",
+      "visibility": "public",
+      "description": "### Items API\n\nNew Items API replaces `ItemsRegistry` ([#95](https://github.com/EndlessCodeGroup/Mimic/issues/95)).\nSee [Items](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit-api/README.md#items) for details and examples.\n\n- `Mimic.getItems()` creates and identifies items, `Mimic.registerItemProvider()` makes a plugin's items available.\n  Requires Mimic API level `MimicApiLevel.VERSION_0_11`. The API is stable.\n- Item IDs are `Key`s with a required namespace: `minecraft:diamond`, `craftengine:default/palm_log`.\n  There is no search over all providers in the new API.\n- An item belongs to the provider with the highest priority recognizing it,\n  so a custom item no longer matches the ID of its vanilla base ([#86](https://github.com/EndlessCodeGroup/Mimic/issues/86)).\n- Items can be created for a player, MMOItems, CraftEngine, MythicMobs and ExecutableItems use it.\n- `ItemsRegistry` API is deprecated but keeps working, every items registry is available via Items API.\n- **Changed:** MMOItems IDs include the item type: `mmoitems:sword/excalibur` instead of `mmoitems:excalibur` ([#87](https://github.com/EndlessCodeGroup/Mimic/issues/87)).\n  `ItemsRegistry` API still accepts IDs without the type, but logs a warning.\n- **Breaking:** `CraftEngineItemsRegistry` is removed, CraftEngine items are still available via Items API and `Mimic.getItemsRegistry()`.\n- **Deprecated:** The HOCON payload (`ItemMetaPayload`) of `minecraft` items still works, but logs a warning.\n  Use item components instead, for example `[damage=10,unbreakable={}]`.\n\n### Blocks API\n\nNew Blocks API replaces the experimental `BlockRegistry` ([#96](https://github.com/EndlessCodeGroup/Mimic/issues/96)).\nSee [Blocks](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit-api/README.md#blocks) for details and examples.\n\n- `Mimic.getBlocks()` identifies, sets and breaks blocks, `Mimic.registerBlockProvider()` makes a plugin's blocks available.\n  Requires Mimic API level `MimicApiLevel.VERSION_0_11`. The API is stable.\n- Block IDs are `Key`s with a required namespace: `minecraft:stone`, `craftengine:default/palm_log`.\n- **Breaking:** `BlockRegistry`, `BukkitBlockRegistry`, `Mimic.getBlockRegistry()`, `Mimic.registerBlockRegistry()`\n  and `Mimic.getAllBlockRegistries()` are removed without replacement bridges.\n- **Breaking:** `DropsConsumer` is moved to `mimic-bukkit-api` and is no longer generic: it consumes `ItemStack`s.\n  The package is the same, it is no longer experimental.\n- **Breaking:** A block is not set if its state is invalid. Previously, the default state was used.\n\n### Integrations\n\n- New item and block providers: [ItemsAdder](https://www.spigotmc.org/resources/73355/) ([#49](https://github.com/EndlessCodeGroup/Mimic/issues/49)),\n  [Oraxen](https://github.com/oraxen/oraxen) ([#51](https://github.com/EndlessCodeGroup/Mimic/issues/51)),\n  [Nexo](https://nexomc.com/) ([#50](https://github.com/EndlessCodeGroup/Mimic/issues/50)).\n- **Changed:** The `ia` items registry provided by ItemsAdder itself is not available via Items API, Mimic warns about it.\n  Use `itemsadder:ruby_sword` instead of `ia:itemsadder:ruby_sword`.\n- New item providers: [MythicMobs](https://modrinth.com/plugin/mythicmobs), including items of MythicCrucible ([#38](https://github.com/EndlessCodeGroup/Mimic/issues/38)),\n  [ExecutableItems](https://www.spigotmc.org/resources/77578/) ([#111](https://github.com/EndlessCodeGroup/Mimic/issues/111)),\n  [EcoItems](https://github.com/Auxilor/EcoItems) ([#53](https://github.com/EndlessCodeGroup/Mimic/issues/53)).\n\n### Plugin changes\n\n- Added support for Minecraft 26.2 and 26.3.\n- `/mimic items` and `/mimic blocks` require IDs with a namespace.\n- Config options `disabled-items-registries` and `disabled-block-registries` are renamed to `disabled-item-providers` and `disabled-block-providers`,\n  the old values are moved automatically.",
+      "stats": {
+        "totalDownloads": 0,
+        "platformDownloads": {}
+      },
+      "author": "osipxd",
+      "reviewState": "unreviewed",
+      "channel": {
+        "createdAt": "2026-11-13T10:04:01.515538Z",
+        "name": "Release",
+        "description": "The default channel",
+        "color": "#06b6d4",
+        "flags": [
+          "PINNED",
+          "FROZEN",
+          "SENDS_NOTIFICATIONS"
+        ]
+      },
+      "pinnedStatus": "CHANNEL",
+      "downloads": {
+        "PAPER": {
+          "fileInfo": {
+            "name": "mimic-bukkit-0.11.0-all.jar",
+            "sizeBytes": 2983031,
+            "sha256Hash": "a7b1f5fab09528400c725d9d10601ca907bd8cb50407f649e21d2578b810132c"
+          },
+          "externalUrl": null,
+          "downloadUrl": "https://hangarcdn.papermc.io/plugins/EndlessCode/Mimic/versions/0.11.0/PAPER/mimic-bukkit-0.11.0-all.jar"
+        }
+      },
+      "pluginDependencies": {
+        "PAPER": [
+          {
+            "name": "AuraSkills",
+            "projectId": 409,
+            "required": false,
+            "externalUrl": null,
+            "platform": "PAPER"
+          },
+          {
+            "name": "CraftEngine",
+            "projectId": null,
+            "required": false,
+            "externalUrl": "https://modrinth.com/plugin/craftengine",
+            "platform": "PAPER"
+          },
+          {
+            "name": "Fabled",
+            "projectId": 5944,
+            "required": false,
+            "externalUrl": null,
+            "platform": "PAPER"
+          },
+          {
+            "name": "ValhallaMMO",
+            "projectId": 1777,
+            "required": false,
+            "externalUrl": null,
+            "platform": "PAPER"
+          }
+        ]
+      },
+      "platformDependencies": {
+        "PAPER": [
+          "1.20.6",
+          "1.21",
+          "1.21.1",
+          "1.21.10",
+          "1.21.11",
+          "1.21.2",
+          "1.21.3",
+          "1.21.4",
+          "1.21.5",
+          "1.21.6",
+          "1.21.7",
+          "1.21.8",
+          "1.21.9",
+          "26.1",
+          "26.1.1",
+          "26.1.2",
+          "26.2",
+          "26.3"
+        ]
+      },
+      "platformDependenciesFormatted": {
+        "PAPER": [
+          "1.20.6-26.3"
+        ]
+      },
+      "memberNames": [
+        "osipxd",
+        "endlesscode"
+      ]
+    },
+    {
+      "createdAt": "2026-11-15T22:57:10.961097Z",
+      "id": 34181,
+      "projectId": 7755,
+      "name": "0.10.0",
+      "visibility": "public",
+      "description": "### Levels API\n\nNew Levels API replaces `LevelSystem` ([#80](https://github.com/EndlessCodeGroup/Mimic/issues/80)): a player can have many levels from several plugins at once.\nSee [Levels](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit-api/README.md#levels) for details and examples.\n\n- `Mimic.getLevels()` reads and changes levels, `Mimic.registerLevelProvider()` makes a plugin's levels available.\n  Requires Mimic API level `MimicApiLevel.VERSION_0_10`.\n- `LevelSystem` API is deprecated but keeps working, every level system is available via Levels API as `<id>:level`.\n- Config option `level-system` is renamed to `level-provider`, the old value is moved automatically.\n- Command `/mimic xp` is replaced with `/mimic levels`, which can also set, give and take levels.\n\n### Classes API\n\nNew Classes API replaces `ClassSystem` ([#81](https://github.com/EndlessCodeGroup/Mimic/issues/81)): classes in slots like class and race, subclasses and class levels.\nSee [Classes](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit-api/README.md#classes) for details and examples.\n\n- `Mimic.getClasses()` reads and changes classes, `Mimic.registerClassProvider()` makes a plugin's classes available.\n  Requires Mimic API level `MimicApiLevel.VERSION_0_10`.\n- `ClassSystem` API is deprecated but keeps working, every class system is available via Classes API as `<id>:class`.\n  The built-in `permissions` is the exception: it can't list its classes and a player may have several of them, while a slot holds one.\n  `PermissionsClassSystem` is deprecated, it stays the default of `ClassSystem` API.\n- Config option `class-system` is renamed to `class-provider`, the old value is moved automatically.\n- Command `/mimic class` is replaced with `/mimic classes`, which can also set classes.\n\n### Resources API\n\nNew Resources API for mana, stamina and similar resources ([#29](https://github.com/EndlessCodeGroup/Mimic/issues/29)).\nSee [Resources](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit-api/README.md#resources) for details and examples.\n\n- `Mimic.getResources()` reads, takes and gives resources, `Mimic.registerResourceProvider()` makes a plugin's resources available.\n  Requires Mimic API level `MimicApiLevel.VERSION_0_10`.\n- `take` takes the whole amount or nothing and never sends messages to the player.\n- New config option `resource-provider` selects the plugin providing the player's mana.\n- New command `/mimic resources` shows resources and can take, give and set them.\n- Built-in resources: vanilla health, food and air, MMOCore, Heroes, AuraSkills and Fabled.\n\n### Integrations\n\n- Added [AuraSkills](https://modrinth.com/plugin/auraskills) levels provider ([#22](https://github.com/EndlessCodeGroup/Mimic/issues/22)).\n- Added [mcMMO](https://www.spigotmc.org/resources/64348/) levels provider ([#55](https://github.com/EndlessCodeGroup/Mimic/issues/55)).\n- Added [Jobs Reborn](https://www.spigotmc.org/resources/4216/) levels provider ([#57](https://github.com/EndlessCodeGroup/Mimic/issues/57)).\n- Added [Fabled](https://www.spigotmc.org/resources/91913/) levels and classes providers ([#48](https://github.com/EndlessCodeGroup/Mimic/issues/48)): class groups are slots and level tracks.\n- Added [ValhallaMMO](https://modrinth.com/plugin/valhallammo) levels provider ([#99](https://github.com/EndlessCodeGroup/Mimic/issues/99)).\n- MMOCore and Heroes support Levels and Classes API natively: class and profession levels, class slots and subclasses.\n  This fixes class IDs in MMOCore ([#78](https://github.com/EndlessCodeGroup/Mimic/issues/78)) and reporting class history as classes in Heroes ([#79](https://github.com/EndlessCodeGroup/Mimic/issues/79)).\n- Fixed MMOCore experience to reach a level in the deprecated `LevelSystem` API ([#76](https://github.com/EndlessCodeGroup/Mimic/issues/76)).\n- Removed integrations with abandoned plugins: SkillAPI ([#58](https://github.com/EndlessCodeGroup/Mimic/issues/58)), QuantumRPG ([#59](https://github.com/EndlessCodeGroup/Mimic/issues/59)) and BattleLevels ([#77](https://github.com/EndlessCodeGroup/Mimic/issues/77)).\n  If one of them is selected in the config, Mimic warns and uses other available plugins.\n\n### Plugin changes\n\n- `/mimic levels`, `/mimic classes` and `/mimic inventory` have a `[change]` button opening `/mimic config`.\n\n### Housekeeping\n\n- Mimic is now published on Hangar in addition to Modrinth.\n- License changed to MIT. Previously, the API modules were licensed under LGPL-3.0 and the plugin under GPL-3.0.\n- `Mimic.getItemsRegistry()` and `Mimic.getBlockRegistry()` became Kotlin properties `itemsRegistry` and `blockRegistry`.\n  Nothing changes for Java, Kotlin code should use the properties.",
+      "stats": {
+        "totalDownloads": 0,
+        "platformDownloads": {}
+      },
+      "author": "osipxd",
+      "reviewState": "unreviewed",
+      "channel": {
+        "createdAt": "2026-11-13T10:04:01.515538Z",
+        "name": "Release",
+        "description": "The default channel",
+        "color": "#06b6d4",
+        "flags": [
+          "FROZEN",
+          "PINNED",
+          "SENDS_NOTIFICATIONS"
+        ]
+      },
+      "pinnedStatus": "CHANNEL",
+      "downloads": {
+        "PAPER": {
+          "fileInfo": {
+            "name": "mimic-bukkit-0.10.0-all.jar",
+            "sizeBytes": 2863223,
+            "sha256Hash": "b3332da6e1a67092609dcbf32bf21c98983a1120035dbf55e295981a6515b800"
+          },
+          "externalUrl": null,
+          "downloadUrl": "https://hangarcdn.papermc.io/plugins/EndlessCode/Mimic/versions/0.10.0/PAPER/mimic-bukkit-0.10.0-all.jar"
+        }
+      },
+      "pluginDependencies": {
+        "PAPER": [
+          {
+            "name": "AuraSkills",
+            "projectId": 409,
+            "required": false,
+            "externalUrl": null,
+            "platform": "PAPER"
+          },
+          {
+            "name": "CraftEngine",
+            "projectId": null,
+            "required": false,
+            "externalUrl": "https://modrinth.com/plugin/craftengine",
+            "platform": "PAPER"
+          },
+          {
+            "name": "Fabled",
+            "projectId": 5944,
+            "required": false,
+            "externalUrl": null,
+            "platform": "PAPER"
+          },
+          {
+            "name": "ValhallaMMO",
+            "projectId": 1777,
+            "required": false,
+            "externalUrl": null,
+            "platform": "PAPER"
+          }
+        ]
+      },
+      "platformDependencies": {
+        "PAPER": [
+          "1.20.6",
+          "1.21",
+          "1.21.1",
+          "1.21.10",
+          "1.21.11",
+          "1.21.2",
+          "1.21.3",
+          "1.21.4",
+          "1.21.5",
+          "1.21.6",
+          "1.21.7",
+          "1.21.8",
+          "1.21.9",
+          "26.1",
+          "26.1.1",
+          "26.1.2"
+        ]
+      },
+      "platformDependenciesFormatted": {
+        "PAPER": [
+          "1.20.6-26.1.2"
+        ]
+      },
+      "memberNames": [
+        "osipxd",
+        "endlesscode"
+      ]
+    }
+  ]
+}

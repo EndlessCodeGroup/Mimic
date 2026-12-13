@@ -18,6 +18,8 @@ You can configure in `config.yml` what APIs implementations should be used, or u
 If you edit `config.yml` by hand, run `/mimic config reload` to apply the changes.
 Changing an option with `/mimic config` before the reload overwrites your edits.
 
+When the server starts, Mimic checks for a newer release. To turn the check off, set `update-check: false` in the config.
+
 #### Permissions
 
 `mimic.admin` - Permission to use mimic commands

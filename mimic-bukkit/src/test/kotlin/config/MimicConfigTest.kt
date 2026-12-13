@@ -80,6 +80,18 @@ internal class MimicConfigTest : BukkitTestBase() {
     }
 
     @Test
+    fun `when load a new config - should check for updates`() {
+        loadConfig().updateCheck.shouldBeTrue()
+    }
+
+    @Test
+    fun `when load disabled update check - should not check for updates`() {
+        file.writeText("update-check: false\n")
+
+        loadConfig().updateCheck.shouldBeFalse()
+    }
+
+    @Test
     fun `when reload - should apply changes made in the file`() {
         val config = loadConfig()
         config.classProvider = "removed"

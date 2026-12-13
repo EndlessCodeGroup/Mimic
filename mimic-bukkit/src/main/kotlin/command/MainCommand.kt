@@ -9,38 +9,45 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.event.HoverEvent
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.java.JavaPlugin
 import ru.endlesscode.mimic.ExperimentalMimicApi
 import ru.endlesscode.mimic.Mimic
 import ru.endlesscode.mimic.config.MimicConfig
 import ru.endlesscode.mimic.impl.mimic.*
+import ru.endlesscode.mimic.internal.Release
 import ru.endlesscode.mimic.internal.append
 import ru.endlesscode.mimic.internal.appendLine
 import ru.endlesscode.mimic.internal.text
+import java.util.concurrent.CompletableFuture
 
 internal const val COMMAND_NAME = "mimic"
 internal const val COMMAND_INFO_DESCRIPTION = "Show info about Mimic"
 
 /** Registers command '/mimic' and all subcommands. */
+@Suppress("UnstableApiUsage")
 internal fun JavaPlugin.registerCommand(
     mimic: Mimic,
     config: MimicConfig,
+    availableUpdate: CompletableFuture<Release?>,
 ) {
     lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
-        val command = buildCommand(this, mimic, config, pluginFullName = pluginMeta.displayName)
+        val command = buildCommand(this, mimic, config, availableUpdate, pluginFullName = pluginMeta.displayName)
         event.registrar().register(command, COMMAND_INFO_DESCRIPTION)
     }
 }
 
+@Suppress("UnstableApiUsage")
 private fun buildCommand(
     plugin: Plugin,
     mimic: Mimic,
     config: MimicConfig,
+    availableUpdate: CompletableFuture<Release?>,
     pluginFullName: String,
 ) = Commands.literal(COMMAND_NAME).apply {
     requires { it.sender.hasPermission("mimic.admin") }
-    executesAny(infoExecutor(mimic, pluginFullName))
+    executesAny(infoExecutor(mimic, availableUpdate, pluginFullName))
 
     configSubcommand(mimic, config)
     levelsSubcommand(plugin, mimic)
@@ -51,13 +58,24 @@ private fun buildCommand(
     blocksSubcommand(plugin, mimic.blocks)
 }.build()
 
-private fun infoExecutor(mimic: Mimic, pluginFullName: String): CommandAction<CommandSender> = { sender, _ ->
-    sender.sendMessage(buildInfoMessage(mimic, pluginFullName))
+private fun infoExecutor(
+    mimic: Mimic,
+    availableUpdate: CompletableFuture<Release?>,
+    pluginFullName: String,
+): CommandAction<CommandSender> = { sender, _ ->
+    val message = buildInfoMessage(mimic, availableUpdate.getNow(null), pluginFullName, isClickable = sender is Player)
+    sender.sendMessage(message)
 }
 
 @OptIn(ExperimentalMimicApi::class)
-private fun buildInfoMessage(mimic: Mimic, pluginFullName: String): TextComponent = text {
+private fun buildInfoMessage(
+    mimic: Mimic,
+    update: Release?,
+    pluginFullName: String,
+    isClickable: Boolean,
+): TextComponent = text {
     appendHeader(pluginFullName)
+    if (update != null) appendUpdate(update, isClickable)
     appendProviders(
         executedCommand("Levels", "/$COMMAND_NAME levels", "Player levels"),
         mimic.getNamespacedLevelProviders(),
@@ -89,6 +107,20 @@ private fun buildInfoMessage(mimic: Mimic, pluginFullName: String): TextComponen
         mimic.getNamespacedBlockProviders(),
     )
     appendCommands(executedCommand("config", "/$COMMAND_NAME config", "See or change Mimic config"))
+}
+
+/** The installed version is already shown in the header. The console can't click, so it gets the URL itself. */
+private fun TextComponent.Builder.appendUpdate(update: Release, isClickable: Boolean) {
+    appendKey("Update: ")
+    if (isClickable) {
+        appendLink(update.version, update.downloadUrl)
+    } else {
+        appendValue(update.version)
+        append(" ")
+        appendValue(update.downloadUrl)
+    }
+    appendLine()
+    if (update.summary != null) appendLine(update.summary.prependIndent("  "), SECONDARY_COLOR)
 }
 
 private fun TextComponent.Builder.appendProviders(

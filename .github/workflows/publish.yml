@@ -30,7 +30,8 @@ jobs:
         run: cp ./mimic-bukkit/build/libs/*-all.jar "Mimic-${GITHUB_REF_NAME}.jar"
 
       - name: Extract release notes
-        # Release notes are the CHANGELOG section of the pushed tag
+        # Release notes are the CHANGELOG section of the pushed tag.
+        # The plugin's update notification shows the text preceding the first heading or list of the section.
         run: |
           awk -v tag="$GITHUB_REF_NAME" 'index($0, "## [" tag "]") == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md > release-notes.md
           test -s release-notes.md || { echo "No CHANGELOG section for $GITHUB_REF_NAME"; exit 1; }

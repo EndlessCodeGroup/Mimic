@@ -33,6 +33,8 @@ if (result.getStatus() == LookupStatus.AMBIGUOUS) {
 
 ### Plugin changes
 
+- Added an update notification: at server start, Mimic checks for a newer release.
+  To turn it off, set `update-check: false` in the config.
 - Added [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) expansion `mimic` with placeholders for levels, classes and resources ([#109](https://github.com/EndlessCodeGroup/Mimic/issues/109)).
   See [Placeholders](https://github.com/EndlessCodeGroup/Mimic/blob/develop/mimic-bukkit/README.md#placeholders) for the list.
 - The startup log is shorter: one line per hooked plugin. If several provider plugins installed and none is chosen,

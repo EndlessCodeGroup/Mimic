@@ -45,6 +45,8 @@ import ru.endlesscode.mimic.impl.oraxen.OraxenItemProvider
 import ru.endlesscode.mimic.impl.valhallammo.ValhallaMmoLevelProvider
 import ru.endlesscode.mimic.impl.vanilla.*
 import ru.endlesscode.mimic.internal.Log
+import ru.endlesscode.mimic.internal.Release
+import ru.endlesscode.mimic.internal.checkForUpdate
 import ru.endlesscode.mimic.inventory.BukkitPlayerInventory
 import ru.endlesscode.mimic.items.BukkitItemsRegistry
 import ru.endlesscode.mimic.items.ItemProvider
@@ -52,6 +54,7 @@ import ru.endlesscode.mimic.level.BukkitLevelSystem
 import ru.endlesscode.mimic.level.LevelProvider
 import ru.endlesscode.mimic.resources.ResourceProvider
 import ru.endlesscode.mimic.util.checkClassesLoaded
+import java.util.concurrent.CompletableFuture
 
 /** Main class of the plugin. */
 @Suppress("UnstableApiUsage")
@@ -74,7 +77,7 @@ public class MimicPlugin : JavaPlugin() {
 
     override fun onEnable() {
         if (isReleased) initMetrics(mimic)
-        registerCommand(mimic, config)
+        registerCommand(mimic, config, checkForUpdate())
         pluginManager.registerEvents(mimic, this)
 
         val servicesRegistrationListener = ServicesRegistrationListener(servicesManager, mimic)
@@ -82,6 +85,14 @@ public class MimicPlugin : JavaPlugin() {
         servicesRegistrationListener.forwardRegisteredServices()
 
         if (pluginManager.isPluginEnabled("PlaceholderAPI")) MimicPlaceholderExpansion(mimic, this).register()
+    }
+
+    private fun checkForUpdate(): CompletableFuture<Release?> {
+        return if (isReleased && config.updateCheck) {
+            checkForUpdate(pluginMeta.version, server.minecraftVersion)
+        } else {
+            CompletableFuture.completedFuture<Release?>(null)
+        }
     }
 
     @OptIn(ExperimentalMimicApi::class)
