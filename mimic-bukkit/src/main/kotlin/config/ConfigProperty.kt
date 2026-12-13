@@ -30,6 +30,18 @@ internal class StringConfigProperty(
     }
 }
 
+internal class BooleanConfigProperty(
+    override val path: String,
+    override val title: String,
+    override val comments: Array<String> = emptyArray(),
+    override val defaultValue: Boolean,
+) : ConfigProperty<Boolean> {
+    override fun ConfigurationSection.get(): Boolean = getBoolean(path)
+    override fun ConfigurationSection.set(value: Boolean) {
+        set(path, value)
+    }
+}
+
 internal sealed interface ConfigProperty<T : Any> {
     val path: String
     val title: String

@@ -27,6 +27,7 @@ internal class MimicConfig(
     var inventoryProvider: String by configuration.property(INVENTORY_PROVIDER)
     var disabledItemProviders: Set<String> by configuration.property(DISABLED_ITEM_PROVIDERS)
     var disabledBlockProviders: Set<String> by configuration.property(DISABLED_BLOCK_PROVIDERS)
+    val updateCheck: Boolean by configuration.property(UPDATE_CHECK)
 
     constructor(plugin: Plugin) : this(plugin.toString(), File(plugin.dataFolder, "config.yml"))
 
@@ -183,6 +184,16 @@ internal class MimicConfig(
             ),
         )
 
+        val UPDATE_CHECK = BooleanConfigProperty(
+            path = "update-check",
+            title = "Updates",
+            comments = arrayOf(
+                "Mimic checks for a newer release when the server starts.",
+                "Set to false to turn it off.",
+            ),
+            defaultValue = true,
+        )
+
         val properties = listOf(
             LEVEL_PROVIDER,
             CLASS_PROVIDER,
@@ -190,6 +201,7 @@ internal class MimicConfig(
             INVENTORY_PROVIDER,
             DISABLED_ITEM_PROVIDERS,
             DISABLED_BLOCK_PROVIDERS,
+            UPDATE_CHECK,
         )
     }
 }
