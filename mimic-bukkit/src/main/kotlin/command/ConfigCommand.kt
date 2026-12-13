@@ -129,7 +129,8 @@ internal fun CommandBuilder.configSubcommand(
 
     // Reset a property to its default value
     literal(ACTION_RESET) {
-        for (property in MimicConfig.properties) {
+        // The update check is configured only in the config file
+        for (property in MimicConfig.properties - MimicConfig.UPDATE_CHECK) {
             literal(property.path) {
                 executesAny { sender, _ ->
                     config.reset(property)
