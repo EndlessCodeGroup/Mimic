@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## [v0.12.0] (2026-12-14)
+
+Folia support, PlaceholderAPI placeholders and update notifications.
+Less strict IDs in configs and commands.
+
 ### Lenient ID lookup
 
 Previous two versions introduced strict IDs with namespace and path. Lenient lookup API simplifies converting config values into IDs.
@@ -457,7 +462,8 @@ It also allows users to select preferred APIs implementation via config.
 - Update bukkit-gradle to 0.10.0
 - Update Gradle to 7.2
 
-[unreleased]: https://github.com/EndlessCodeGroup/Mimic/compare/v0.11.0...develop
+[unreleased]: https://github.com/EndlessCodeGroup/Mimic/compare/v0.12.0...develop
+[v0.12.0]: https://github.com/EndlessCodeGroup/Mimic/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/EndlessCodeGroup/Mimic/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/EndlessCodeGroup/Mimic/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/EndlessCodeGroup/Mimic/compare/v0.8.0...v0.9.0
